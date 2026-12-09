@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Board · Timetable</title>
+<meta name="description" content="Agent board demo: the whole board as one printed timetable around the clock.">
+<meta name="theme-color" content="#fcfbf7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..900;1,62..125,300..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#needs">Skip to what is held for you</a>
+<div id="app"></div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript><p class="noscript">This timetable is drawn by a small script. Turn JavaScript on to read it.</p></noscript>
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
