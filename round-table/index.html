@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round table · agent board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room" aria-label="The round table, Wednesday 9 December, 14:32">
+  <h1 class="sr">Agent board: the round table</h1>
+  <div id="stage">
+    <div id="scene" aria-hidden="true"></div>
+    <div id="spots"></div>
+    <div id="card" role="dialog" aria-modal="false" tabindex="-1" hidden></div>
+  </div>
+</main>
+<div id="panel-wrap" hidden><div id="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../shared/data.js"></script>
+<script src="chars.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

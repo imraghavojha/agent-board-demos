@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round table: character sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+<style>
+  :root { --floor: #3a322c; --ink: #2a2420; --cream: #f7efdf; --muted: #cbbba3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--floor); color: var(--cream); font: 14px/1.4 "DM Sans", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 18px; padding: 18px 28px 6px; }
+  h1 { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: .02em; }
+  header p, h2 + p { margin: 0; color: var(--muted); font-size: 13px; }
+  h2 { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 20px 28px 4px; }
+  .grid { display: grid; gap: 6px 6px; padding: 0 28px; align-items: center; }
+  .g1 { grid-template-columns: 92px repeat(8, 140px); }
+  .g3 { grid-template-columns: 92px repeat(4, 324px); }
+  .rowlabel { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding-right: 8px; }
+  .colhead { font-size: 13px; font-weight: 800; text-align: center; }
+  svg { display: block; border-radius: 8px; }
+  a { color: var(--cream); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Round table: the eight, seen from the ceiling</h1>
+  <p>Room size (1×), then 3×. Rows: typing · asleep · waving a slip · not connected. Every place sits on the table edge over the floor.</p>
+</header>
+
+<h2>Room size</h2>
+<div class="grid g1" id="g1"></div>
+
+<h2>The same place turned round the table</h2>
+<div class="grid g1" id="gr"></div>
+
+<h2>3×</h2>
+<div class="grid g3" id="g3"></div>
+
+<p style="padding:24px 28px;color:var(--muted)"><a href="../index.html">All demos</a></p>
+
+<script src="../shared/data.js"></script>
+<script src="chars.js"></script>
+<script>
+(function () {
+  var states = ["working", "asleep", "waiting", "offline"];
+  var stateWords = { working: "typing", asleep: "asleep", waiting: "waving a slip", offline: "not connected" };
+  var ids = ["vesper", "001", "002", "003", "004", "005", "006", "007"];
+  
+  function tile(id, state, rot, scale) {
+    var vesper = id === "vesper";
+    var W = scale > 1 ? 108 : 132, H = 172;
+    var a = BOARD.agent(id);
+    var c = RT.rot(0, vesper ? 2 : -16, rot);
+    var vb = [c[0] - W / 2, c[1] - H / 2, W, H].map(function (n) { return Math.round(n * 10) / 10; }).join(" ");
+    return '<svg role="img" aria-label="' + a.name + ', ' + stateWords[state] + '" width="' + W * scale + '" height="' + H * scale + '" viewBox="' + vb + '">' +
+      '<rect x="-400" y="-400" width="800" height="800" fill="' + RT.C.floor + '"/>' +
+      RT.tableSlice(rot, vesper) + RT.seat(a, state, { rot: rot }) + '</svg>';
+  }
+
+  var g1 = '<div></div>' + ids.map(function (id) { return '<div class="colhead">' + BOARD.agent(id).name + '</div>'; }).join("");
+  states.forEach(function (s) {
+    g1 += '<div class="rowlabel">' + stateWords[s] + '</div>';
+    ids.forEach(function (id) { g1 += tile(id, s, id === "vesper" ? 180 : 0, 1); });
+  });
+  document.getElementById("g1").innerHTML = g1;
+
+  /* around the clock: Vesper at twelve, the seven at the other hours, each in its state from the data */
+  var clock = { vesper: 180, "001": 225, "002": 270, "003": 315, "004": 0, "005": 45, "006": 90, "007": 135 };
+  var gr = '<div class="rowlabel">in the data</div>';
+  ids.forEach(function (id) { gr += tile(id, BOARD.agent(id).state, clock[id], 1); });
+  document.getElementById("gr").innerHTML = gr;
+
+  var g3 = '<div></div>' + states.map(function (s) { return '<div class="colhead">' + stateWords[s] + '</div>'; }).join("");
+  ids.forEach(function (id) {
+    g3 += '<div class="rowlabel">' + BOARD.agent(id).name + '</div>';
+    states.forEach(function (s) { g3 += tile(id, s, id === "vesper" ? 180 : 0, 3); });
+  });
+  document.getElementById("g3").innerHTML = g3;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll("svg").forEach(function (s) { s.pauseAnimations(); s.setCurrentTime(2.9); });
+  }
+})();
+</script>
+</body>
+</html>
