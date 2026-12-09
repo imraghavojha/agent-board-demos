@@ -87,13 +87,32 @@ a:hover { text-decoration-color: currentColor; }
 .top-right { display: flex; align-items: center; gap: 4px; }
 .now { font-variant-numeric: tabular-nums; }
 .layout {
-  display: grid;
+  display: grid; align-items: start;
   grid-template-columns: minmax(0, 728px) minmax(0, 248px);
   justify-content: space-between;
   gap: 88px;
   padding-top: 56px;
 }
 .main { min-width: 0; }
+
+/* The line of section links: a quiet row under the header that stays at the top as he scrolls */
+.jump {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 0 28px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.jump a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--ink-2); text-decoration: none; white-space: nowrap;
+}
+.jump a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.jump a .count { margin-left: 5px; }
+.jump .jump-lately { display: none; }
+.sec-h:focus { outline: none; }
+.sec-h:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+.side { position: sticky; top: var(--side-top, 72px); align-self: start; }
 
 .link-btn {
   background: none; border: 0; padding: 0 10px; min-height: 44px; min-width: 44px;
@@ -140,10 +159,12 @@ a:hover { text-decoration-color: currentColor; }
   padding: 8px 12px 12px 24px;
 }
 .ask-hint { color: var(--ink-3); font-size: 15px; }
+.ask-hint.err { color: var(--accent); }
 .ask-foot .btn { min-height: 44px; padding: 0 20px; }
 .examples { margin-top: 12px; padding-left: 24px; color: var(--ink-3); font-size: 15px; display: flex; flex-direction: column; align-items: flex-start; }
 .examples[hidden] { display: none; }
 .examples .ex-h { padding: 4px 0 2px; }
+.examples ul { display: flex; flex-direction: column; align-items: flex-start; }
 .examples button {
   background: none; border: 0; padding: 3px 0; margin: 0; cursor: pointer;
   color: var(--ink-2); text-align: left;
@@ -155,6 +176,7 @@ a:hover { text-decoration-color: currentColor; }
 /* The board's reading, unfolded inside the box */
 .reading { border-top: 1px solid var(--line); padding: 22px 24px 22px; animation: fade var(--fade) ease-out; }
 .reading-lede { font-size: 17px; margin-bottom: 18px; }
+.reading-other { color: var(--accent); font-size: 16px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); max-width: 60ch; }
 .reading-lede b { font-weight: 600; }
 .kv { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 20px; row-gap: 10px; }
 .kv dt { color: var(--ink-3); font-size: 15px; padding-top: 1px; }
@@ -172,7 +194,7 @@ a:hover { text-decoration-color: currentColor; }
 .reading-done .btn-plain { margin-left: 4px; }
 
 /* ---------- Sections ---------- */
-.sec { margin-bottom: 72px; scroll-margin-top: 24px; }
+.sec { margin-bottom: 72px; scroll-margin-top: 68px; }
 .sec-h {
   font-size: 17px; font-weight: 600; letter-spacing: -0.005em;
   padding-bottom: 12px; border-bottom: 1px solid var(--ink);
@@ -206,6 +228,28 @@ button.tlink:hover { color: var(--ink); text-decoration-color: currentColor; }
 .empty { padding: 22px 0 6px; font-size: 17px; animation: fade var(--fade) ease-out; }
 .empty span { color: var(--ink-3); }
 .empty:not([hidden]) + .needs:not(:empty) { margin-top: 10px; border-top: 1px solid var(--line); }
+
+/* The draft Vesper wrote, set as a short letter: a sheet with a serif body */
+.need-draft { margin-top: 18px; max-width: 600px; animation: fade var(--fade) ease-out; }
+.letter {
+  margin: 0; padding: 22px 26px 24px;
+  background: var(--bg-raise); border: 1px solid var(--line-2); border-radius: 4px;
+}
+.letter-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); font-size: 15px; color: var(--ink); }
+.letter-head span { color: var(--ink-3); }
+.letter-head + .letter-head { margin-top: 2px; }
+.letter-body {
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line);
+  font-family: var(--serif); font-size: 19px; line-height: 1.5; font-variation-settings: "opsz" 18;
+}
+.letter-body p + p { margin-top: 10px; }
+.letter .blank {
+  font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--accent);
+  border-bottom: 1px dashed var(--accent); padding: 0 1px; white-space: normal;
+}
+.letter .filled { border-bottom: 1px solid var(--line-2); }
+.letter-note { margin-top: 10px; font-size: 15px; color: var(--ink-3); }
+.need-draft + .choices { margin-top: 16px; }
 
 /* ---------- Agents ---------- */
 .dot {
@@ -331,9 +375,15 @@ kbd {
 .d-muted { color: var(--ink-2); font-size: 15px; margin-top: 6px; }
 .d-ask { margin-top: 26px; padding: 18px 0 2px; border-top: 1px solid var(--accent); }
 .d-ask-h { font-weight: 600; }
-.d-ask-label { color: var(--accent); font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+.d-ask .d-ask-label { color: var(--accent); font-size: 15px; font-weight: 500; margin-bottom: 6px; }
 .d-ask p { margin-top: 4px; color: var(--ink); }
 .d-error { margin-top: 10px; color: var(--ink); max-width: 62ch; }
+.d-ask.done { border-top-color: var(--line); }
+.d-ask-sub { margin-top: 18px !important; color: var(--ink-3) !important; font-size: 15px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.d-ask .kv dd { font-size: 15px; }
+.stands { grid-template-columns: 128px minmax(0, 1fr); row-gap: 6px; }
+.stands dd { font-size: 16px; }
+.tl-note { margin-top: 10px; color: var(--ink-3); }
 
 .result-dl { grid-template-columns: 112px minmax(0, 1fr); row-gap: 8px; }
 .result-dl .problem { color: var(--red); }
@@ -368,6 +418,8 @@ kbd {
 .tl-what { font-weight: 500; }
 .tl-what .tl-who { color: var(--ink-3); font-weight: 400; }
 .timeline li.bad .tl-what { color: var(--red); }
+.timeline li.next::before { background: var(--bg); box-shadow: inset 0 0 0 1.25px var(--line-2); }
+.timeline li.next .tl-what, .timeline li.next .tl-text { color: var(--ink-3); }
 .tl-text { color: var(--ink-2); font-size: 15px; }
 
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -377,7 +429,9 @@ kbd {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 728px; margin: 0 auto; }
   .top { max-width: 728px; margin: 0 auto; }
   .foot { max-width: 728px; margin-left: auto; margin-right: auto; }
-  .side { margin-bottom: 56px; }
+  .side { margin-bottom: 56px; position: static; }
+  .jump .jump-lately { display: inline-flex; }
+  .jump { max-width: 728px; margin-left: auto; margin-right: auto; }
 }
 
 /* ---------- Phone ---------- */
@@ -389,9 +443,27 @@ kbd {
   .ask { border-radius: 12px; }
   .ask textarea { font-size: 20px; padding: 16px 16px 4px; min-height: 50px; }
   .ask-foot { padding: 6px 8px 8px 16px; }
-  .ask-hint { display: none; }
-  .ask-foot { justify-content: flex-end; }
-  .examples { display: none; }
+  .ask-hint { display: none; font-size: 15px; line-height: 1.3; }
+  .ask-hint.err { display: block; }
+  .ask-foot .btn { margin-left: auto; }
+  .examples { padding-left: 0; margin-top: 10px; }
+  .examples .ex-h { padding: 0 0 4px; font-size: 14px; }
+  .examples ul { flex-direction: row; gap: 8px; overflow-x: auto; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; align-items: stretch; }
+  .examples ul::-webkit-scrollbar { display: none; }
+  .examples li { flex: none; }
+  .examples button {
+    min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 8px;
+    width: 264px; font-size: 15px; line-height: 1.3; height: 100%;
+  }
+  .jump { gap: 0 18px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .sec { scroll-margin-top: 60px; }
+  .letter { padding: 16px 16px 18px; }
+  .letter-head { grid-template-columns: 64px minmax(0, 1fr); }
+  .letter-body { font-size: 18px; }
+  .stands { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .stands dt { margin-top: 10px; }
+  .stands dt:first-child { margin-top: 0; }
   .reading { padding: 18px 16px; }
   .kv { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .kv dt { font-size: 15px; margin-top: 12px; }
