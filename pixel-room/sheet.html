@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel room: character sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --floor: #cfab82; --ink: #3b2c35; --wall: #3e5a57; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--floor); color: var(--ink); font: 14px/1.4 Inter, system-ui, sans-serif; padding: 24px 28px 60px; }
+  h1, h2, .lab { font-family: Silkscreen, monospace; font-weight: 400; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 32px 0 10px; }
+  p.note { margin: 0 0 8px; max-width: 70ch; }
+  a { color: var(--ink); }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .grid { display: grid; grid-template-columns: 216px repeat(7, 144px); gap: 10px 14px; align-items: end; }
+  .rowlab { grid-column: 1 / -1; font-family: Silkscreen, monospace; font-size: 12px; margin: 10px 0 -4px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .lab { font-size: 12px; }
+  .big { display: flex; flex-wrap: wrap; gap: 18px 22px; align-items: end; }
+  .lineup { display: flex; flex-wrap: wrap; max-width: 100%; gap: 18px; align-items: end; padding: 14px; background: #c39f76; width: max-content; }
+  body.notext .lab, body.notext .rowlab, body.notext h2, body.notext p.note, body.notext h1 { visibility: hidden; }
+</style>
+</head>
+<body>
+<h1>Pixel room: the eight</h1>
+<p class="note">Room size is 3 screen pixels per art pixel; the large set is three times that. Add <a href="?notext">?notext</a> to hide every word. <a href="../index.html">All demos</a></p>
+
+<h2>At room size</h2>
+<div class="grid" id="room"></div>
+
+<h2>Line-up at 3x room size</h2>
+<div class="lineup" id="lineup"></div>
+
+<h2>Every state at 3x room size</h2>
+<div class="big" id="big"></div>
+
+<script src="sprites.js"></script>
+<script>
+(function () {
+  if (location.search.indexOf("notext") >= 0) document.body.classList.add("notext");
+  var IDS = ["vesper", "001", "002", "003", "004", "005", "006", "007"];
+  var STATES = ["working", "asleep", "waiting"];
+  var NAMES = { working: "working", asleep: "asleep", waiting: "waiting for you", offline: "not connected" };
+  var cells = [];   // {cv, id, state}
+
+  function makeCanvas(id, scale) {
+    var d = id === "vesper" ? PX.VDESK : PX.WDESK;
+    var cv = document.createElement("canvas");
+    cv.width = d.w; cv.height = d.h;
+    cv.style.width = d.w * scale + "px"; cv.style.height = d.h * scale + "px";
+    return cv;
+  }
+  function cell(parent, id, state, scale, label) {
+    var wrap = document.createElement("div"); wrap.className = "cell";
+    var cv = makeCanvas(id, scale);
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", (id === "vesper" ? "Vesper" : id) + ", " + NAMES[state]);
+    wrap.appendChild(cv);
+    if (label) { var l = document.createElement("div"); l.className = "lab"; l.textContent = label; wrap.appendChild(l); }
+    parent.appendChild(wrap);
+    cells.push({ cv: cv, id: id, state: state });
+  }
+  function spacer(parent) { parent.appendChild(document.createElement("div")); }
+
+  var room = document.getElementById("room");
+  STATES.concat(["offline"]).forEach(function (s) {
+    var rl = document.createElement("div"); rl.className = "rowlab"; rl.textContent = NAMES[s]; room.appendChild(rl);
+    IDS.forEach(function (id) {
+      if (s === "offline" && id !== "007") return spacer(room);
+      cell(room, id, s, 3, id === "vesper" ? "Vesper" : id);
+    });
+  });
+
+  var lineup = document.getElementById("lineup");
+  IDS.forEach(function (id) {
+    var w = id === "vesper" ? 32 : 28, h = id === "vesper" ? 34 : 30;
+    var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    cv.style.width = w * 9 + "px"; cv.style.height = h * 9 + "px";
+    var c = cv.getContext("2d");
+    PX.drawStanding(c, id, 3, 7);
+    var wrap = document.createElement("div"); wrap.className = "cell";
+    wrap.appendChild(cv);
+    var l = document.createElement("div"); l.className = "lab"; l.textContent = id === "vesper" ? "Vesper" : id; wrap.appendChild(l);
+    lineup.appendChild(wrap);
+  });
+
+  var big = document.getElementById("big");
+  IDS.forEach(function (id) {
+    STATES.forEach(function (s) { cell(big, id, s, 9, (id === "vesper" ? "Vesper" : id) + " " + NAMES[s]); });
+    if (id === "007") cell(big, id, "offline", 9, "007 " + NAMES.offline);
+  });
+
+  function draw(t) {
+    cells.forEach(function (k) {
+      var c = k.cv.getContext("2d");
+      c.clearRect(0, 0, k.cv.width, k.cv.height);
+      if (k.id === "vesper") PX.drawVesperDesk(c, k.state, t);
+      else PX.drawWorkerDesk(c, k.id, k.state, t);
+    });
+  }
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var frame = 0, last = 0;
+  function loop(ts) {
+    if (reduce.matches) { draw(-1); return; }
+    if (ts - last > 160) { last = ts; draw(frame++); }
+    requestAnimationFrame(loop);
+  }
+  draw(reduce.matches ? -1 : 0);
+  if (!reduce.matches) requestAnimationFrame(loop);
+  reduce.addEventListener("change", function () { if (!reduce.matches) requestAnimationFrame(loop); else draw(-1); });
+  window.__drawStill = function () { reduce = { matches: true }; draw(-1); };
+})();
+</script>
+</body>
+</html>
