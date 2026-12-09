@@ -1,6 +1,6 @@
 # Agent board demos
 
-Six interface directions for a personal "agent board": a small service where one person hands out work and their
+Interface directions for a personal "agent board": a small service where one person hands out work and their
 assistant agents (one main agent, Vesper, and seven workers, 001 to 007) pick it up, do it and report back.
 
 **Open them: https://imraghavojha.github.io/agent-board-demos/**
@@ -9,12 +9,11 @@ These are static mock-ups for comparing look and feel. They are connected to not
 
 | Folder | Idea |
 |---|---|
-| [`quiet/`](quiet/) | The calm dashboard: one column, one input, no cards. |
 | [`field-office/`](field-office/) | A drawn office where the agents sit at their desks; point at one to see what it is doing. |
 | [`dossier/`](dossier/) | The paperwork of a sixties intelligence section: case files, standing orders, a tray for signature. |
-| [`main-titles/`](main-titles/) | A film title sequence: flat colour, cut paper, the agents as the cast. |
-| [`timetable/`](timetable/) | One printed timetable around the clock: what happened above the line, what happens next below. |
-| [`briefing/`](briefing/) | The board writes a short letter in plain sentences, and you answer it. |
+
+Variations of the field office are being added. Four earlier directions (`quiet/`, `main-titles/`, `timetable/`,
+`briefing/`) were set aside; their folders remain but are not linked from the index.
 
 Every demo shows the same things: the eight agents and what each is doing, the task list, the standing watches,
 the "needs me" list, a box for giving work with a preview of what the board understood, and one task in full.
