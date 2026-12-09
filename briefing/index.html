@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>The board, a briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ground" id="ground">
+  <header class="masthead">
+    <nav class="views" aria-label="Views">
+      <a href="#letter" data-view="letter">The letter</a>
+      <a href="#ledger" data-view="ledger">The ledger</a>
+    </nav>
+    <div class="aside-links">
+      <button type="button" class="theme" id="theme" aria-label="Switch to dark pages">Night</button>
+      <a href="../index.html">All demos</a>
+    </div>
+  </header>
+  <div class="desk">
+    <main id="app" tabindex="-1"></main>
+    <form class="reply" id="reply" autocomplete="off" novalidate>
+      <label class="reply-who" for="reply-in">Raghav:</label>
+      <input id="reply-in" name="job" type="text" enterkeyhint="send" placeholder="What needs doing?" spellcheck="true">
+      <button type="submit">Send</button>
+    </form>
+  </div>
+</div>
+<div class="layer" id="layer" hidden>
+  <div class="scrim" data-close></div>
+  <article class="sheet2" id="sheet2" role="dialog" aria-modal="true" aria-labelledby="sheet2-title" tabindex="-1"></article>
+</div>
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
