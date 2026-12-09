@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent board: six directions</title>
+<meta name="description" content="Six static interface demos for a personal agent board. Made-up data, connected to nothing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f4ef; --ink: #1b1a17; --soft: #6b675f; --rule: #d9d5cb; --mark: #9a3b1f;
+    --sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #15140f; --ink: #ece8de; --soft: #9a958a; --rule: #34322b; --mark: #e08a5f; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--sans); }
+  main { max-width: 46rem; margin: 0 auto; padding: clamp(2.5rem, 9vw, 6rem) 1.5rem 5rem; }
+  .eyebrow { font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 0 0 1.25rem; }
+  h1 { font: 500 clamp(2.25rem, 7vw, 3.5rem)/1.05 var(--serif); letter-spacing: -.015em; margin: 0 0 1.5rem; }
+  .lede { font: 400 1.25rem/1.5 var(--serif); margin: 0 0 1rem; max-width: 36rem; }
+  .how { color: var(--soft); margin: 0 0 3.5rem; max-width: 36rem; }
+  ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  li { border-bottom: 1px solid var(--rule); }
+  li a { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0 .5rem; padding: 1.35rem 0 1.45rem; color: inherit; text-decoration: none; }
+  .n { font: 400 .9375rem/1.9 var(--sans); font-variant-numeric: tabular-nums; color: var(--soft); }
+  .name { font: 500 1.625rem/1.2 var(--serif); letter-spacing: -.01em; }
+  .name::after { content: "\2192"; font-family: var(--sans); font-size: 1rem; margin-left: .6rem; color: var(--soft); transition: margin-left .15s, color .15s; }
+  li a:hover .name::after, li a:focus-visible .name::after { margin-left: 1rem; color: var(--mark); }
+  li a:hover .name, li a:focus-visible .name { color: var(--mark); }
+  li a:focus-visible { outline: 2px solid var(--mark); outline-offset: 4px; }
+  .idea { grid-column: 2; margin: .3rem 0 0; max-width: 34rem; }
+  .kind { grid-column: 2; margin: .35rem 0 0; font-size: .875rem; color: var(--soft); }
+  footer { margin-top: 3rem; font-size: .9375rem; color: var(--soft); max-width: 36rem; }
+  footer p { margin: 0 0 .6rem; }
+  footer a { color: inherit; text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .name::after { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Agent board · look and feel</p>
+  <h1>Six directions for one board</h1>
+  <p class="lede">The same afternoon on the same board, drawn six ways: Vesper and workers 001 to 007, their tasks, the standing watches, and the five things that need you.</p>
+  <p class="how">Each one works on a phone and a laptop. In every demo you can answer what needs you, type a job and see what the board understood, and open a task to read its timeline and result. The data is made up and nothing is connected.</p>
+
+  <ol>
+    <li><a href="quiet/index.html">
+      <span class="n">01</span><span class="name">Quiet</span>
+      <p class="idea">The calm dashboard. One column, one input, no cards: the least interface that still tells you everything.</p>
+      <p class="kind">You asked for this one</p>
+    </a></li>
+    <li><a href="field-office/index.html">
+      <span class="n">02</span><span class="name">Field office</span>
+      <p class="idea">A drawn room where the agents sit at their desks. The lamps tell you who is working; point at a desk to see what on.</p>
+      <p class="kind">You asked for this one</p>
+    </a></li>
+    <li><a href="dossier/index.html">
+      <span class="n">03</span><span class="name">Dossier</span>
+      <p class="idea">The paperwork of a sixties intelligence section: case files, standing orders, and a tray of slips for your signature.</p>
+      <p class="kind">Spy headquarters, on paper</p>
+    </a></li>
+    <li><a href="main-titles/index.html">
+      <span class="n">04</span><span class="name">Main titles</span>
+      <p class="idea">The board as a film title sequence: flat colour, cut paper, enormous numerals, and the agents as the cast.</p>
+      <p class="kind">Spy headquarters, loud</p>
+    </a></li>
+    <li><a href="timetable/index.html">
+      <span class="n">05</span><span class="name">Timetable</span>
+      <p class="idea">Everything on the board is a time, so the board is one printed timetable: what happened above the line, what happens next below it.</p>
+      <p class="kind">Our suggestion</p>
+    </a></li>
+    <li><a href="briefing/index.html">
+      <span class="n">06</span><span class="name">Briefing</span>
+      <p class="idea">The board writes you a short letter in plain sentences, and you answer it. Closest to the letter desk you chose before.</p>
+      <p class="kind">Our suggestion</p>
+    </a></li>
+  </ol>
+
+  <footer>
+    <p>Static mock-ups. Every company, person, price and quotation is invented; the domains end in .example.</p>
+    <p><a href="https://github.com/imraghavojha/agent-board-demos">Source and asset credits</a></p>
+  </footer>
+</main>
+</body>
+</html>
