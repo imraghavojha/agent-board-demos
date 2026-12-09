@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field office · Agent board</title>
+<meta name="theme-color" content="#1d4440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="bar-back" href="../index.html">All demos</a>
+  <p class="bar-title"><span class="bar-name">Field office</span> <span class="bar-time">Wednesday 9 December, 14:32</span></p>
+  <a class="bar-list" href="#list">Read as a list</a>
+</header>
+
+<main id="office" class="office" aria-label="The office: agents at their desks">
+  <h1 class="sr-only">The field office. Eight agents at their desks, and the board as furniture.</h1>
+  <div class="scene scene-wide" id="wide"></div>
+  <div class="scene scene-tall" id="tall"></div>
+  <div class="card" id="card" hidden></div>
+</main>
+
+<nav class="dock" aria-label="Your tray and the hatch">
+  <a class="dock-btn dock-tray" href="#needs" id="dock-tray"></a>
+  <a class="dock-btn dock-hatch" href="#compose" id="dock-hatch"></a>
+</nav>
+
+<div class="layer" id="layer" hidden>
+  <div class="layer-shade" data-close></div>
+  <section class="paper" id="paper" role="dialog" aria-modal="true" aria-labelledby="paper-title" tabindex="-1"></section>
+</div>
+
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f4c34d" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#f4c34d" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#f4c34d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pool" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f4c34d" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#f4c34d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
