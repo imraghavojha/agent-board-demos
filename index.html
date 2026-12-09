@@ -27,13 +27,16 @@
   .how { color: var(--soft); margin: 0 0 3.5rem; max-width: 36rem; }
   ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
   li { border-bottom: 1px solid var(--rule); }
-  li a { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0 .5rem; padding: 1.35rem 0 1.45rem; color: inherit; text-decoration: none; }
+  li a, li .row { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0 .5rem; padding: 1.35rem 0 1.45rem; color: inherit; text-decoration: none; }
   .n { font: 400 .9375rem/1.9 var(--sans); font-variant-numeric: tabular-nums; color: var(--soft); }
   .name { font: 500 1.625rem/1.2 var(--serif); letter-spacing: -.01em; }
   .name::after { content: "\2192"; font-family: var(--sans); font-size: 1rem; margin-left: .6rem; color: var(--soft); transition: margin-left .15s, color .15s; }
   li a:hover .name::after, li a:focus-visible .name::after { margin-left: 1rem; color: var(--mark); }
   li a:hover .name, li a:focus-visible .name { color: var(--mark); }
   li a:focus-visible { outline: 2px solid var(--mark); outline-offset: 4px; }
+  .soon .name, .soon .idea { color: var(--soft); }
+  .soon .name::after { content: none; }
+  .wip { color: var(--mark); }
   .idea { grid-column: 2; margin: .3rem 0 0; max-width: 34rem; }
   .kind { grid-column: 2; margin: .35rem 0 0; font-size: .875rem; color: var(--soft); }
   footer { margin-top: 3rem; font-size: .9375rem; color: var(--soft); max-width: 36rem; }
@@ -55,31 +58,31 @@
       <p class="idea">The calm dashboard. One column, one input, no cards: the least interface that still tells you everything.</p>
       <p class="kind">You asked for this one</p>
     </a></li>
-    <li><a href="field-office/index.html">
+    <li class="soon" data-demo="field-office"><div class="row">
       <span class="n">02</span><span class="name">Field office</span>
       <p class="idea">A drawn room where the agents sit at their desks. The lamps tell you who is working; point at a desk to see what on.</p>
-      <p class="kind">You asked for this one</p>
-    </a></li>
-    <li><a href="dossier/index.html">
+      <p class="kind">You asked for this one · <span class="wip">in progress, not open yet</span></p>
+    </div></li>
+    <li class="soon" data-demo="dossier"><div class="row">
       <span class="n">03</span><span class="name">Dossier</span>
       <p class="idea">The paperwork of a sixties intelligence section: case files, standing orders, and a tray of slips for your signature.</p>
-      <p class="kind">Spy headquarters, on paper</p>
-    </a></li>
-    <li><a href="main-titles/index.html">
+      <p class="kind">Spy headquarters, on paper · <span class="wip">in progress, not open yet</span></p>
+    </div></li>
+    <li class="soon" data-demo="main-titles"><div class="row">
       <span class="n">04</span><span class="name">Main titles</span>
       <p class="idea">The board as a film title sequence: flat colour, cut paper, enormous numerals, and the agents as the cast.</p>
-      <p class="kind">Spy headquarters, loud</p>
-    </a></li>
-    <li><a href="timetable/index.html">
+      <p class="kind">Spy headquarters, loud · <span class="wip">in progress, not open yet</span></p>
+    </div></li>
+    <li class="soon" data-demo="timetable"><div class="row">
       <span class="n">05</span><span class="name">Timetable</span>
       <p class="idea">Everything on the board is a time, so the board is one printed timetable: what happened above the line, what happens next below it.</p>
-      <p class="kind">Our suggestion</p>
-    </a></li>
-    <li><a href="briefing/index.html">
+      <p class="kind">Our suggestion · <span class="wip">in progress, not open yet</span></p>
+    </div></li>
+    <li class="soon" data-demo="briefing"><div class="row">
       <span class="n">06</span><span class="name">Briefing</span>
       <p class="idea">The board writes you a short letter in plain sentences, and you answer it. Closest to the letter desk you chose before.</p>
-      <p class="kind">Our suggestion</p>
-    </a></li>
+      <p class="kind">Our suggestion · <span class="wip">in progress, not open yet</span></p>
+    </div></li>
   </ol>
 
   <footer>

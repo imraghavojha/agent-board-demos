@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent board</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* Theme before first paint: a hash (theme=dark) wins, then the saved choice, then the system. */
+  (function () {
+    var t = null, m = /(?:^#|&)theme=(light|dark)/.exec(location.hash);
+    if (m) t = m[1];
+    else { try { t = localStorage.getItem("quiet-theme"); } catch (e) {} }
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="mark">Agent board</span>
+    <span class="top-right">
+      <span class="now" id="now"></span>
+      <button type="button" class="link-btn" id="theme" aria-label="Switch colour scheme">Dark</button>
+    </span>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+
+      <!-- Give work -->
+      <section class="give" aria-label="Give work">
+        <form class="ask" id="ask" autocomplete="off">
+          <label for="ask-input" class="sr">What needs doing?</label>
+          <textarea id="ask-input" rows="1" spellcheck="false"></textarea>
+          <div class="ask-foot">
+            <span class="ask-hint" id="ask-hint">Plain English. The board reads it back before anything starts.</span>
+            <button type="submit" class="btn btn-ink" id="ask-go">Give</button>
+          </div>
+          <div class="reading" id="reading" hidden></div>
+        </form>
+        <div class="examples" id="examples"></div>
+      </section>
+
+      <!-- Needs you -->
+      <section class="sec" id="needs" aria-labelledby="needs-h">
+        <h2 class="sec-h" id="needs-h"><span class="needs-word">Needs you</span> <span class="count" id="needs-count"></span></h2>
+        <div id="needs-empty" class="empty" hidden></div>
+        <ol class="needs" id="needs-list"></ol>
+      </section>
+
+      <!-- Agents -->
+      <section class="sec" id="agents" aria-labelledby="agents-h">
+        <h2 class="sec-h" id="agents-h">Agents <span class="count" id="agents-count"></span></h2>
+        <div id="agents-list"></div>
+      </section>
+
+      <!-- Tasks -->
+      <section class="sec" id="tasks" aria-labelledby="tasks-h">
+        <h2 class="sec-h" id="tasks-h">Tasks <span class="count" id="tasks-count"></span></h2>
+        <div id="tasks-list"></div>
+      </section>
+
+      <!-- Watches -->
+      <section class="sec" id="watches" aria-labelledby="watches-h">
+        <h2 class="sec-h" id="watches-h">Watches <span class="count" id="watches-count"></span></h2>
+        <ul class="rows" id="watches-list"></ul>
+      </section>
+    </main>
+
+    <aside class="side" aria-labelledby="lately-h">
+      <h2 class="sec-h" id="lately-h">Lately</h2>
+      <ol class="lately" id="lately"></ol>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span><kbd>/</kbd> give work</span>
+    <span><kbd>Esc</kbd> close</span>
+    <span>Times frozen at 14:32, Wednesday 9 December</span>
+    <a href="../index.html">All demos</a>
+  </footer>
+</div>
+
+<!-- Task detail: right-hand panel on a laptop, full-screen sheet on a phone -->
+<div class="scrim" id="scrim" hidden></div>
+<div class="panel" id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+  <div class="panel-bar">
+    <span class="panel-id" id="panel-id"></span>
+    <button type="button" class="link-btn close" id="panel-close">Close</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</div>
+
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
