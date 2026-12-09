@@ -50,9 +50,73 @@
     order: [],             /* answered ids, latest last */
     showEarly: false,
     compose: { text: "", phase: "idle", error: "" },   /* idle | reading | entered */
-    added: 0
+    draft: false           /* the Marchetti draft unfolded under N-2 */
   };
   function open(id) { return !S.answered[id]; }
+  function ans(id) { return S.answered[id] ? S.answered[id].option : null; }
+  function setAnswer(id, option) {
+    S.answered[id] = { option: option };
+    S.order = S.order.filter(function (x) { return x !== id; });
+    S.order.push(id);
+  }
+  function unanswer(id) {
+    delete S.answered[id];
+    S.order = S.order.filter(function (x) { return x !== id; });
+  }
+  var NOWT = hm(B.now);
+  var DRAFT_OPT = "Show me the draft";
+  var TIMES = { "Tuesday 10:00": "Tuesday 15 December at 10:00", "Thursday 15:30": "Thursday 17 December at 15:30" };
+
+  /* ---------- what each task and agent is now, once his answers are taken into account ----------
+   * Every table and sheet reads these, so one answer changes the whole sheet at once, and Undo puts it back. */
+  function taskView(t) {
+    var n = heldFor(t.id), o = n && ans(n.id);
+    var v = { t: t, id: t.id, state: t.state, agent: t.agent, lastAgent: t.lastAgent, forV: t["for"] === "vesper",
+      progress: t.progress, need: n, answer: o, waitFor: null, result: t.result };
+    if (!o) return v;
+    switch (n.id) {
+      case "N-1":
+        v.state = "working";
+        v.progress = "Back at work since " + NOWT + (o === "Research both" ? ", researching both: Orrin Biosciences and Orrin Maps." : ", researching " + o + ".");
+        break;
+      case "N-2":
+        v.state = "working";
+        v.progress = "Filling in " + TIMES[o] + " and sending the reply from your account.";
+        break;
+      case "N-3":
+        v.agent = null;
+        if (o === "Give it to Vesper") { v.state = "queued"; v.forV = true; v.waitFor = "Vesper"; v.progress = "Given to Vesper at " + NOWT + ". It can sign in as you; it takes this when it is free."; }
+        else if (o === "Try again") { v.state = "queued"; v.progress = "Offered to any worker again at " + NOWT + "."; }
+        else { v.state = "dropped"; v.progress = "Dropped by you at " + NOWT + ". Nobody will try it again."; }
+        break;
+      case "N-4":
+        if (o === "Send it back to 003") {
+          v.state = "queued"; v.agent = null; v.lastAgent = "003"; v.waitFor = "003";
+          v.progress = "Sent back to 003 at " + NOWT + ". It takes it up when it has finished Tidewater Labs.";
+        } else {
+          v.state = "done";
+          v.progress = "Sent to the research notebook at " + NOWT + (o === "Send it as 50" ? " with headcount 50." : " without a headcount.");
+          v.result = { kind: t.result.kind, facts: t.result.facts, fields: t.result.fields.map(function (f) {
+            return f.problem ? (o === "Send it as 50" ? { label: f.label, value: "50", note: "Your figure. The page says " + f.value + "." } : null) : f;
+          }).filter(Boolean) };
+        }
+        break;
+      case "N-5":
+        if (o === "Confirm") { v.state = "entered"; v.progress = "Confirmed at " + NOWT + ". It runs as regular service W-04, first run at 18:00."; }
+        else { v.state = "dropped"; v.progress = "Discarded by you at " + NOWT + ". It will not run."; }
+        break;
+    }
+    return v;
+  }
+  function agentView(a) {
+    var v = {};
+    Object.keys(a).forEach(function (k) { v[k] = a[k]; });
+    if (a.state === "waiting") {
+      var n = heldFor(a.taskId);
+      if (n && ans(n.id)) { v.state = "working"; v.since = B.now; v.now = taskView(B.task(a.taskId)).progress; v.resumed = true; }
+    }
+    return v;
+  }
   function heldFor(taskId) {
     for (var i = 0; i < B.needsMe.length; i++) if (B.needsMe[i].taskId === taskId) return B.needsMe[i];
     return null;
@@ -79,8 +143,18 @@
     w: "wakes and looks for work",
     h: "hold ends: the task is held for the service until then",
     o: "offered again after a failure",
-    l: "due, not claimed: late"
+    l: "due, not claimed: late",
+    y: "released by your answer"
   };
+  /* the data calls Table 2 "Needs me"; on this sheet it is "Held for you" */
+  function ourWords(s) { return String(s).replace(/Moved to Needs me\./, "Held for you, Table 2.").replace(/Needs me/g, "Held for you"); }
+  function released(n) {             /* one line on the timetable for each answer */
+    var o = ans(n.id), v = taskView(B.task(n.taskId)), a = B.agent(n.from === "Vesper" ? "vesper" : n.from);
+    var resumes = a && a.taskId === n.taskId && a.state === "waiting";
+    return { at: B.now, code: resumes ? "d" : "y", who: resumes ? a.name : "You", task: n.taskId,
+      text: resumes ? (n.id === "N-1" ? "Back at work on Orrin. You chose: " + o + "." : "Back at work on the Marchetti reply. You chose " + o + "; it fills that in and sends.")
+                    : n.title + ". You chose: " + o + ". " + v.progress };
+  }
 
   function pastEntries() {
     var E = [], seq = 0;
@@ -104,7 +178,7 @@
         var t = B.task(d.taskId), text;
         if (code === "n") text = t.title + ". From " + (d.origin.watch ? "watch " + d.origin.watch : "you") + ".";
         else if (code === "d") text = t.title + ". " + (s.text.indexOf("Attempt") === 0 ? s.text : "Picked up.");
-        else text = s.text;
+        else text = ourWords(s.text);
         add({ at: s.at, code: code, who: code === "n" ? (d.origin.watch || "You") : s.who, text: text, task: d.taskId,
               held: code === "g" ? d.taskId : null });
       });
@@ -117,7 +191,7 @@
       if (isToday(t.created)) {
         var from = /^Watch (W-\d+)/.exec(t.from);
         add({ at: t.created, code: "n", who: from ? from[1] : "You", task: t.id,
-          text: t.title + "." + (t["for"] === "vesper" ? " For Vesper by name." : "") + (t.state === "confirm" ? " Waits for your confirmation." : ""),
+          text: t.title + "." + (t["for"] === "vesper" ? " For Vesper by name." : "") + (t.state === "confirm" && open(heldFor(t.id).id) ? " Waits for your confirmation." : ""),
           held: t.state === "confirm" ? t.id : null });
       }
       if (t.finished) {
@@ -150,6 +224,7 @@
         add({ at: a.lastCheckIn, code: "c", who: a.name, text: "Checked in." + (a.state === "asleep" ? " Went back to sleep." : "") });
       }
     });
+    S.order.forEach(function (id) { add(released(byNeed(id))); });
 
     E.sort(function (x, y) { return ms(x.at) - ms(y.at) || x.seq - y.seq; });
     return E;
@@ -175,11 +250,7 @@
     if (m && st !== "discarded") {
       E.push({ at: at(m[1]), code: "r", who: w04.id,
         text: w04.name + ", first run." + (st === "confirmed" ? " Confirmed by you at " + hm(B.now) + "." : ""),
-        star: st === "pending" });
-    }
-    if (m && S.added) {
-      E.push({ at: at(m[1]), code: "r", who: null, mine: true,
-        text: B.compose.understood.name + ", first run of the entry you added at " + hm(B.now) + "." });
+        star: st === "pending", mine: st === "confirmed" });
     }
     E.sort(function (x, y) { return ms(x.at) - ms(y.at); });
     return E;
@@ -196,7 +267,9 @@
       H.push({ since: n.since, red: true, code: { question: "q", gave_up: "g", refused: "x", confirm: "n" }[n.kind] || "q", who: n.from, need: n.id, task: n.taskId, title: n.title });
     });
     B.tasks.forEach(function (t) {
-      if (t.state === "queued") H.push({ since: t.created, code: "n", who: null, task: t.id, title: shortTitle(t) + ", waiting for a worker" });
+      var v = taskView(t);
+      if (v.state === "queued") H.push({ since: v.answer ? B.now : t.created, code: v.answer ? "y" : "n", who: v.answer ? "You" : null, task: t.id,
+        title: shortTitle(t) + ", waiting for " + (v.waitFor || "a worker") });
     });
     H.sort(function (x, y) { return ms(x.since) - ms(y.since); });
     return H;
@@ -270,7 +343,7 @@
     out.push("</ol>");
 
     out.push('<div class="key"><p class="key-h">Key</p><dl class="codes">');
-    "n d a x g q c r w h o l".split(" ").forEach(function (c) {
+    "n d a x g q y c r w h o l".split(" ").forEach(function (c) {
       out.push("<div><dt>" + c + "</dt><dd>" + esc(CODES[c]) + "</dd></div>");
     });
     out.push('</dl><ol class="notes">' +
@@ -285,10 +358,33 @@
 
   function head(n, id, title, lede, extra) {
     return '<header class="th"><span class="tn" aria-hidden="true">' + n + '</span><div><h2 id="' + id + '"><span class="sr">Table ' + n + ". </span>" + esc(title) + (extra || "") + "</h2>" +
-      (lede ? '<p class="lede">' + lede + "</p>" : "") + "</div></header>";
+      (lede ? '<p class="lede">' + lede + "</p>" : "") + '</div><a class="totop" href="#contents">Contents<span aria-hidden="true">\u00a0↑</span></a></header>';
   }
 
   /* ---------- Table 2: held for you ---------- */
+  /* Vesper's reply, set as a letter; the time he has not chosen yet is printed as a plain blank */
+  function draftHTML(idp) {
+    var d = B.task("T-0412").draft, o = ans("N-2"), chosen = o && TIMES[o];
+    var blank = chosen ? '<span class="filled">' + esc(chosen) + "</span>"
+      : '<span class="blank">' + esc(TIMES["Tuesday 10:00"]) + " or " + esc(TIMES["Thursday 15:30"]) + ", your choice</span>";
+    return '<div class="letter" id="' + idp + 'draft" tabindex="-1" aria-label="The draft reply">' +
+      '<dl class="lt-head"><div><dt>To</dt><dd>' + esc(d.to) + "</dd></div><div><dt>Subject</dt><dd>" + esc(d.subject) + "</dd></div></dl>" +
+      d.paragraphs.map(function (p) { return "<p>" + esc(p).replace("[time]", blank) + "</p>"; }).join("") +
+      '<p class="lt-note">' + esc(d.note) + "</p></div>";
+  }
+  function optBtn(n, o) {
+    return '<button type="button" class="opt" data-act="answer" data-n="' + n.id + '" data-o="' + esc(o) + '">' + esc(o) + "</button>";
+  }
+  function needOpts(n, inSheet) {
+    var label = 'role="group" aria-label="Answer ' + esc(n.title) + '"';
+    if (n.id !== "N-2") return '<div class="opts" ' + label + ">" + n.options.map(function (o) { return optBtn(n, o); }).join("") + "</div>";
+    var times = n.options.filter(function (o) { return o !== DRAFT_OPT; });
+    if (inSheet) return '<div class="opts" ' + label + ">" + times.map(function (o) { return optBtn(n, o); }).join("") + "</div>";
+    var toggle = '<button type="button" class="opt" data-act="draft" aria-expanded="' + S.draft + '" aria-controls="draft">' + (S.draft ? "Hide the draft" : DRAFT_OPT) + "</button>";
+    if (!S.draft) return '<div class="opts" ' + label + ">" + times.map(function (o) { return optBtn(n, o); }).join("") + toggle + "</div>";
+    return '<div class="opts">' + toggle + "</div>" + draftHTML("") +
+      '<p class="lt-ask">Pick the time and Vesper sends it:</p><div class="opts" ' + label + ">" + times.map(function (o) { return optBtn(n, o); }).join("") + "</div>";
+  }
   function needCard(n, inSheet) {
     var t = B.task(n.taskId);
     return '<article class="need" id="' + (inSheet ? "s-" : "") + n.id + '" tabindex="-1" aria-labelledby="' + (inSheet ? "s-" : "") + n.id + '-h">' +
@@ -297,9 +393,7 @@
       '<p class="need-since sig"><span class="since-w">since</span> <time datetime="' + n.since + '">' + hm(n.since) + "</time><span>" + since(n.since) + "</span></p></div>" +
       '<p class="need-from">From ' + whoHTML(n.from) + " on " + taskLink(t.id, t.id + " " + t.title) + "</p>" +
       '<p class="need-body">' + esc(n.body) + "</p>" +
-      '<div class="opts" role="group" aria-label="Answer ' + esc(n.title) + '">' +
-      n.options.map(function (o) { return '<button type="button" class="opt" data-act="answer" data-n="' + n.id + '" data-o="' + esc(o) + '">' + esc(o) + "</button>"; }).join("") +
-      "</div></article>";
+      needOpts(n, inSheet) + "</article>";
   }
   function table2() {
     var openN = B.needsMe.filter(function (n) { return open(n.id); });
@@ -316,7 +410,8 @@
       out.push('<div class="released"><p class="rel-h">Released at ' + hm(B.now) + "</p><ol>");
       S.order.slice().reverse().forEach(function (id) {
         var n = byNeed(id);
-        out.push('<li><span class="nid">' + id + '</span><span class="rel-t">' + esc(n.title) + ' <span class="rel-a">Your answer: ' + esc(S.answered[id].option) + ".</span></span>" +
+        out.push('<li><span class="nid">' + id + '</span><span class="rel-t"><span class="rel-x">' + esc(n.title) + '</span> <span class="rel-a">Your answer: ' + esc(S.answered[id].option) + ".</span>" +
+          ' <span class="rel-c">' + esc(taskView(B.task(n.taskId)).progress) + "</span></span>" +
           '<button type="button" class="opt small" data-act="undo" data-n="' + id + '">Undo</button></li>');
       });
       out.push("</ol></div>");
@@ -357,7 +452,9 @@
       M.push({ k: "solid", a: a.since, b: B.now, label: t.id + ", since " + hm(a.since) });
       M.push({ k: "hold", a: B.now, b: t.leaseUntil, label: "held until " + hm(t.leaseUntil) });
     }
-    if (a.state === "waiting") M.push({ k: "wait", a: a.since, b: B.now, label: "waiting for you since " + hm(a.since) });
+    if (a.state === "waiting") M.push(agentView(a).resumed
+      ? { k: "waited", a: a.since, b: B.now, label: "waited for you from " + hm(a.since) + " to " + NOWT + ", back at work since" }
+      : { k: "wait", a: a.since, b: B.now, label: "waiting for you since " + hm(a.since) });
     B.events.forEach(function (e) {
       if (e.who === who && /^failed/.test(e.text)) M.push({ k: "x", a: e.at, label: "failed at " + hm(e.at) });
     });
@@ -390,7 +487,8 @@
   function statusWord(a) {
     return { working: "At work", asleep: "Asleep", waiting: "Waiting for you", offline: "Not yet in service" }[a.state];
   }
-  function svcRow(a) {
+  function svcRow(a0) {
+    var a = agentView(a0);
     var t = a.taskId ? B.task(a.taskId) : null;
     var wait = a.state === "waiting";
     var cells = [];
@@ -402,27 +500,29 @@
     cells.push('<td class="c-num" data-l="Checked in">' + (a.lastCheckIn ? '<time datetime="' + a.lastCheckIn + '">' + hm(a.lastCheckIn) + '</time><span class="dur">' + B.ago(a.lastCheckIn) + "</span>" : '<span class="dash">never</span>') + "</td>");
     var nw;
     if (a.nextWake) nw = '<strong><time datetime="' + a.nextWake + '">' + hm(a.nextWake) + '</time></strong><span class="dur">' + B.until(a.nextWake) + "</span>";
-    else if (a.state === "working") nw = '<span class="dash" title="Awake: checks in as it works">awake</span>' + (t.leaseUntil ? '<span class="dur">held until ' + hm(t.leaseUntil) + "</span>" : "");
+    else if (a.state === "working") nw = '<span class="dash" title="Awake: checks in as it works">awake</span>' + (t.leaseUntil && !a.resumed ? '<span class="dur">held until ' + hm(t.leaseUntil) + "</span>" : a.resumed ? '<span class="dur">since your answer</span>' : "");
     else if (wait) nw = '<span class="dash">on your answer</span>';
     else nw = '<span class="dash">—</span>';
     cells.push('<td class="c-num" data-l="Next">' + nw + "</td>");
-    cells.push('<td class="c-strip" data-l="Today, 09 to 15">' + strip(a) + "</td>");
-    cells.push('<td class="c-done" data-l="Done today">' + a.doneToday + "</td>");
+    cells.push('<td class="c-strip" data-l="Today, 09 to 15">' + strip(a0) + "</td>");
+    cells.push('<td class="c-done" data-l="Finished today">' + a.doneToday + "</td>");
     return '<tr class="svc-row s-' + a.state + (a.kind === "principal" ? " principal" : "") + '">' + cells.join("") + "</tr>";
   }
   function table3() {
     var v = B.agent("vesper");
     var out = ['<section class="t3" id="services" aria-labelledby="t3h">'];
     out.push(head(3, "t3h", "Services", "The agents, like the trains on a line. They sleep between runs and check in when they wake."));
-    out.push('<table class="svc"><thead><tr><th scope="col">Service</th><th scope="col">Status and work</th><th scope="col" class="c-num">Since</th><th scope="col" class="c-num">Checked in</th><th scope="col" class="c-num">Next wake</th><th scope="col" class="c-strip">Today ' + axis() + '</th><th scope="col" class="c-done">Done</th></tr></thead>');
+    out.push('<table class="svc"><thead><tr><th scope="col">Service</th><th scope="col">Status and work</th><th scope="col" class="c-num">Since</th><th scope="col" class="c-num">Checked in</th><th scope="col" class="c-num">Next wake</th><th scope="col" class="c-strip">Today ' + axis() + '</th><th scope="col" class="c-done">Finished today</th></tr></thead>');
     out.push('<tbody class="named-body"><tr class="sub"><th colspan="7" scope="colgroup"><span>Named service.</span> Runs only on your order: it takes work you assign to Vesper by name, nothing from the open queue. Carries your ' +
       v.access.map(function (x) { return '<b class="carry">' + esc(x) + "</b>"; }).join(", ").replace(/, ([^,]*)$/, " and $1") + ".</th></tr>" + svcRow(v) + "</tbody>");
     out.push('<tbody><tr class="sub"><th colspan="7" scope="colgroup"><span>Numbered services, 001 to 007.</span> Identical. Each takes anything from the open queue. None carries your accounts.</th></tr>');
     B.agents.forEach(function (a) { if (a.kind === "worker") out.push(svcRow(a)); });
     out.push("</tbody></table>");
     out.push('<div class="skey"><span><i class="k solid"></i>worked, start and end recorded</span><span><i class="k window"></i>delivered at the right edge; start not recorded, so the bar runs from when the task entered</span>' +
-      '<span><i class="k hold"></i>held until</span><span><i class="k wait"></i>waiting for you</span><span><i class="k x"></i>failed or refused</span><span><i class="k c"></i>checked in</span><span><i class="k w"></i>next wake</span></div>');
-    out.push('<p class="fine">The strip draws only times the board recorded. "Done" counts every task finished today, including ones whose times are not kept here, so a strip can show fewer bars than its count.</p>');
+      '<span><i class="k hold"></i>held until</span><span><i class="k wait"></i>waiting for you</span>' +
+      (B.agents.some(function (a) { return agentView(a).resumed; }) ? '<span><i class="k waited"></i>waited for you, now answered</span>' : "") +
+      '<span><i class="k x"></i>failed or refused</span><span><i class="k c"></i>checked in</span><span><i class="k w"></i>next wake</span></div>');
+    out.push('<p class="fine">"Finished today" counts every task the service finished since midnight. Most of those have left the board, so they are not in the index, Table 5, and the strip draws only the times the board still keeps.</p>');
     out.push("</section>");
     return out.join("");
   }
@@ -434,17 +534,22 @@
     out.push('<table class="wt"><thead><tr><th scope="col">No.</th><th scope="col">Service</th><th scope="col">Runs every</th><th scope="col" class="c-num">Last</th><th scope="col" class="c-num">Next</th><th scope="col">Last finding</th><th scope="col">Then</th><th scope="col" class="c-num">Today</th></tr></thead><tbody>');
     B.watches.forEach(function (w) {
       var late = w.health === "late", paused = w.health === "paused", st = w04State();
-      var next;
+      var next, found = w.lastFound, health = w.health;
+      var first = at((/\((\d\d:\d\d)\)/.exec(B.compose.understood.every) || [0, "18:00"])[1]);
       if (late) next = '<span class="delayed sig">Delayed</span>';
-      else if (paused) next = st === "confirmed" ? '<strong>18:00</strong><span class="dur">confirmed</span>' : st === "discarded" ? '<span class="dash">discarded</span>' : '<span class="dash">not yet running</span>';
+      else if (paused) {
+        if (st === "confirmed") { next = "<strong>" + hm(first) + '</strong><span class="dur">' + B.until(first) + ", first run</span>"; found = "Not run yet. Confirmed by you at " + NOWT + "."; health = "ok"; }
+        else if (st === "discarded") { next = '<span class="dash">—</span>'; found = "Discarded by you at " + NOWT + ". It will not run."; health = "gone"; }
+        else next = '<span class="dash">not yet running</span>';
+      }
       else next = "<strong>" + hm(w.nextRun) + '</strong><span class="dur">' + (isToday(w.nextRun) ? B.until(w.nextRun) : "tomorrow") + "</span>";
-      out.push('<tr class="w-' + w.health + '">' +
+      out.push('<tr class="w-' + health + '">' +
         '<th scope="row" class="wid">' + w.id + "</th>" +
         '<td data-l="Service"><strong class="wname">' + esc(w.name) + '</strong><span class="wwhat">' + esc(w.what) + '</span><span class="tgt">' + esc(w.target) + "</span></td>" +
         '<td data-l="Runs every">' + esc(w.every) + "</td>" +
         '<td class="c-num" data-l="Last">' + (w.lastRun ? '<time datetime="' + w.lastRun + '">' + hm(w.lastRun) + "</time>" : '<span class="dash">never</span>') + "</td>" +
         '<td class="c-num" data-l="Next">' + next + "</td>" +
-        '<td data-l="Last finding">' + esc(w.lastFound) + "</td>" +
+        '<td data-l="Last finding">' + esc(found) + "</td>" +
         '<td data-l="Then">' + esc(w.then) + "</td>" +
         '<td class="c-num" data-l="Today">' + w.today.runs + " run" + (w.today.runs === 1 ? "" : "s") + '<span class="dur">' + w.today.found + " found</span></td></tr>");
       if (late) {
@@ -467,11 +572,15 @@
     { st: "gave_up", h: "Given up" },
     { st: "retrying", h: "Failed, offered again" },
     { st: "working", h: "Being worked on" },
-    { st: "queued", h: "Waiting for a worker" },
-    { st: "done", h: "Done" }
+    { st: "queued", h: "Waiting to be picked up" },
+    { st: "done", h: "Done" },
+    { st: "entered", h: "Confirmed, now a regular service" },
+    { st: "dropped", h: "Dropped by you" }
   ];
-  function stateTime(t) {
-    var n = heldFor(t.id);
+  function stateLabel(v, g) { return v.state === "queued" ? "Waiting for " + (v.waitFor || "a worker") : g.h; }
+  function stateTime(v) {
+    var t = v.t, n = v.need;
+    if (v.answer) return v.state === "entered" ? ["first run", at("18:00")] : ["released", B.now];
     switch (t.state) {
       case "queued": return ["waiting since", t.created];
       case "working": return ["held until", t.leaseUntil];
@@ -484,61 +593,75 @@
     }
     return ["", null];
   }
-  function whoCell(t) {
-    if (t.agent) return agentLink(t.agent === "vesper" ? "Vesper" : t.agent);
-    if (t.lastAgent) return '<span class="dash">last</span> ' + agentLink(t.lastAgent);
+  function whoCell(v) {
+    if (v.agent) return agentLink(v.agent === "vesper" ? "Vesper" : v.agent);
+    if (v.waitFor) return '<span class="dash">for</span> ' + agentLink(v.waitFor);
+    if (v.lastAgent) return '<span class="dash">last</span> ' + agentLink(v.lastAgent);
     return '<span class="dash">—</span>';
   }
   function table5() {
     var out = ['<section class="t5" id="tasks" aria-labelledby="t5h">'];
-    out.push(head(5, "t5h", "Index of today's tasks", B.tasks.length + " tasks, by state. Open one to see its stops."));
+    out.push(head(5, "t5h", "Index of tasks on the board", B.tasks.length + " tasks on the board now, by state. Tasks finished earlier and cleared away are not listed. Open one to see its stops."));
     out.push('<table class="ix"><thead><tr><th scope="col">No.</th><th scope="col">Task</th><th scope="col">Who</th><th scope="col">State</th><th scope="col" class="c-num">Time</th></tr></thead>');
+    var views = B.tasks.map(taskView);
     GROUPS.forEach(function (g) {
-      var list = B.tasks.filter(function (t) { return t.state === g.st; });
+      var list = views.filter(function (v) { return v.state === g.st; });
       if (!list.length) return;
       out.push('<tbody><tr class="sub"><th colspan="5" scope="colgroup">' + esc(g.h) + ' <span class="n">' + list.length + "</span></th></tr>");
-      list.forEach(function (t) {
-        var st = stateTime(t), hn = openHeld(t.id);
-        var detail = t.state === "working" ? "attempt " + t.attempt :
+      list.forEach(function (v) {
+        var t = v.t, st = stateTime(v), hn = openHeld(t.id);
+        var detail = v.answer ? "" : t.state === "working" ? "attempt " + t.attempt :
           t.state === "retrying" ? "attempt " + t.attempt + " of 3 failed" :
           t.state === "gave_up" ? "3 of 3 failed" : t.state === "done" ? (t.result && t.result.kind === "report" ? "report" : "to the notebook") : "";
-        var released = (t.state === "waiting" || t.state === "confirm" || t.state === "refused" || t.state === "gave_up") && !hn;
         out.push('<tr class="' + (hn ? "needs" : "") + '">' +
           '<th scope="row" class="c-id">' + taskLink(t.id) + "</th>" +
-          '<td class="c-title" data-l="Task">' + taskLink(t.id, t.title) + (t["for"] === "vesper" ? ' <span class="for">for Vesper</span>' : "") + "</td>" +
-          '<td data-l="Who">' + whoCell(t) + "</td>" +
-          '<td data-l="State">' + esc(g.h) + (released ? ' <span class="rel-a">Answered ' + hm(B.now) + "</span>" : hn ? ' <a class="fn sig" href="#needs" data-focus="' + hn.id + '">‡</a>' : "") + (detail ? '<span class="dur">' + detail + "</span>" : "") + "</td>" +
+          '<td class="c-title" data-l="Task">' + taskLink(t.id, t.title) + (v.forV ? ' <span class="for">for Vesper</span>' : "") + "</td>" +
+          '<td data-l="Who">' + whoCell(v) + "</td>" +
+          '<td data-l="State">' + esc(stateLabel(v, g)) + (v.answer ? '<span class="dur">after your answer: ' + esc(v.answer) + "</span>" : hn ? ' <a class="fn sig" href="#needs" data-focus="' + hn.id + '">‡</a>' : "") + (detail ? '<span class="dur">' + detail + "</span>" : "") + "</td>" +
           '<td class="c-num" data-l="Time"><span class="dur">' + st[0] + '</span><time class="' + (hn ? "sig" : "") + '" datetime="' + st[1] + '">' + hm(st[1]) + "</time></td></tr>");
       });
       out.push("</tbody>");
     });
-    if (S.added) {
-      out.push('<tbody><tr class="sub"><th colspan="5" scope="colgroup">Added by you just now <span class="n">' + S.added + "</span></th></tr>" +
-        '<tr><th scope="row" class="c-id"><span class="dash">new</span></th><td class="c-title" data-l="Task">' + esc(B.compose.understood.type + ": " + B.compose.understood.name) +
-        '</td><td data-l="Who">any worker</td><td data-l="State">Entered</td><td class="c-num" data-l="Time"><span class="dur">first run</span><time>18:00</time></td></tr></tbody>');
-    }
     out.push("</table></section>");
     return out.join("");
   }
 
   /* ---------- the add line (giving work) ---------- */
-  function reading() {
+  function readingBody() {          /* the prepared reading: the entry line, every field, and what it is unsure of */
     var u = B.compose.understood;
     var m = /\((\d\d:\d\d)\)/.exec(u.every);
     var rows = [
       ["Type", u.type], ["Name", u.name], ["Watches", u.watches], ["Looking for", u.lookingFor], ["Runs every", u.every],
       ["Instructions", u.instructions], ["Result fields", u.resultFields.join(" · ")], ["Who can take it", u.whoCanTakeIt], ["Delivered as", u.delivery]
     ];
-    return '<div class="reading" tabindex="-1" id="reading" aria-labelledby="reading-h">' +
-      '<p class="rd-h" id="reading-h">The board read it as this entry. It will not run until you confirm.</p>' +
-      '<div class="rd-line"><span class="t">' + (m ? m[1] : "") + "</span>" + codeCell("r") + '<span class="rd-name">' + esc(u.name) + '</span><span class="rd-type">' + esc(u.type) + ", every " + esc(u.every.split(",")[0]) + "</span></div>" +
+    return '<div class="rd-line"><span class="t">' + (m ? m[1] : "") + "</span>" + codeCell("r") + '<span class="rd-name">' + esc(u.name) + '</span><span class="rd-type">' + esc(u.type) + ", every " + esc(u.every.split(",")[0]) + "</span></div>" +
       '<dl class="rd">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") +
-      '<div class="unsure"><dt><span class="fn sig">*</span> Not sure about</dt><dd>' + esc(u.unsure) + "</dd></div></dl>" +
+      '<div class="unsure"><dt><span class="fn sig">*</span> Not sure about</dt><dd>' + esc(u.unsure) + "</dd></div></dl>";
+  }
+  function reading() {
+    var c = S.compose, st = w04State();
+    var mismatch = c.text.trim() !== B.compose.typed;
+    var out = ['<div class="reading" tabindex="-1" id="reading" aria-labelledby="reading-h">'];
+    if (mismatch) {
+      out.push('<p class="rd-warn"><strong>This is not a reading of what you typed.</strong> This mock-up has one prepared reading, the Pinecrest watch below. ' +
+        "It shows it whatever you type, so it will not match your words.</p>");
+    }
+    if (st === "confirmed") {
+      out.push('<p class="rd-h" id="reading-h">This entry is already on the timetable. You confirmed it at ' + NOWT + ': <a href="#watches">W-04 in Table 4</a>.</p>' + readingBody() +
+        '<div class="rd-act"><button type="button" class="opt" data-act="c-cancel">Close</button></div></div>');
+      return out.join("");
+    }
+    out.push('<p class="rd-h" id="reading-h">The board read it as this entry. It will not run until you confirm.</p>');
+    if (!mismatch) out.push('<p class="rd-sub">' + (st === "discarded" ? "You discarded this job at " + NOWT + ". Confirm here to enter it after all."
+      : "This is the job you typed at " + hm(B.task("T-0423").created) + ', held as <a href="#needs" data-focus="N-5">N-5 in Table 2</a>. Confirming here releases N-5.') + "</p>");
+    out.push(readingBody() +
       '<div class="rd-act"><button type="button" class="opt solid" data-act="c-confirm">Confirm</button><button type="button" class="opt" data-act="c-edit">Edit</button><button type="button" class="opt" data-act="c-cancel">Cancel</button></div>' +
-      '<p class="fine">This demo always shows the same reading, whatever you type.</p></div>';
+      (mismatch ? "" : '<p class="fine">This demo always shows the same reading, whatever you type.</p>') + "</div>");
+    return out.join("");
   }
   function addLine() {
     var c = S.compose;
+    if (c.phase === "entered" && w04State() !== "confirmed") c.phase = "idle";   /* undone from Table 2 */
     var out = ['<section class="add" id="compose" aria-labelledby="addh">'];
     out.push('<form class="add-form" novalidate><label for="job" id="addh" class="add-l">Add to the timetable</label>' +
       '<div class="add-row"><input id="job" name="job" type="text" autocomplete="off" placeholder="' + esc(B.compose.placeholder) + '" value="' + esc(c.text) + '"' + (c.error ? ' aria-invalid="true" aria-describedby="job-err"' : "") + ">" +
@@ -551,9 +674,11 @@
     }
     if (c.phase === "reading") out.push(reading());
     if (c.phase === "entered") {
-      out.push('<div class="entered" tabindex="-1" id="entered"><p><strong>Entered at ' + hm(B.now) + ".</strong> " + esc(B.compose.understood.name) +
-        " is on the timetable, first run at 18:00, below the line in Table 1 and in the index, Table 5.</p>" +
-        '<button type="button" class="opt" data-act="c-new">Add another</button></div>');
+      var left = B.needsMe.filter(function (n) { return open(n.id); }).length;
+      out.push('<div class="entered" tabindex="-1" id="entered"><p><strong>Entered at ' + NOWT + ".</strong> " + esc(B.compose.understood.name) +
+        ' is regular service <a href="#watches">W-04</a>, first run at 18:00 below the line in <a href="#now">Table 1</a>. N-5 is released: ' +
+        (left ? left + " still held for you." : "nothing is held for you now.") + "</p>" +
+        '<div class="rd-act"><button type="button" class="opt" data-act="undo" data-n="N-5">Undo</button><button type="button" class="opt" data-act="c-new">Add another</button></div></div>');
     }
     out.push("</section>");
     return out.join("");
@@ -571,12 +696,12 @@
         '<div class="mast-main"><h1><span class="h1a">Agent Board</span><span class="h1b">Timetable of services and work</span></h1>' +
         '<div class="mast-side"><p class="valid"><span>Valid at</span><strong>' + hm(B.now) + "</strong></p>" +
         '<p class="mast-held"><a href="#needs" class="' + (openN ? "sig" : "") + '">' + (openN ? openN + " held for you" : "Nothing held for you") + "</a></p></div></div>" +
-        '<nav class="contents" aria-label="Tables on this sheet"><a href="#now"><b>1</b> Today, around the clock</a><a href="#needs"><b>2</b> Held for you</a><a href="#services"><b>3</b> Services</a><a href="#watches"><b>4</b> Regular services</a><a href="#tasks"><b>5</b> Index of tasks</a></nav>' +
+        '<nav class="contents" id="contents" tabindex="-1" aria-label="Tables on this sheet"><a href="#now"><b>1</b> Today, around the clock</a><a href="#needs"><b>2</b> Held for you</a><a href="#services"><b>3</b> Services</a><a href="#watches"><b>4</b> Regular services</a><a href="#tasks"><b>5</b> Index of tasks</a></nav>' +
       "</header>" +
       addLine() +
       '<div class="spread">' + table1() + table2() + "</div>" +
       table3() + table4() + table5() +
-      '<footer class="foot"><p>Printed for Raghav. Every time on this sheet is taken from the board at ' + hm(B.now) + '. The data is invented for this demo and connected to nothing.</p><a class="back" href="../index.html">All demos</a></footer>' +
+      '<footer class="foot"><a class="totop" href="#contents">Contents<span aria-hidden="true">\u00a0↑</span></a><p>Printed for Raghav. Every time on this sheet is taken from the board at ' + hm(B.now) + '. The data is invented for this demo and connected to nothing.</p><a class="back" href="../index.html">All demos</a></footer>' +
       "</div>";
     window.scrollTo(0, y);
     if (focusId) { var f = document.getElementById(focusId); if (f) f.focus({ preventScroll: true }); }
@@ -599,7 +724,8 @@
     if (r.kind === "company") {
       out.push('<dl class="fields">' + r.fields.map(function (f) {
         return '<div class="' + (f.problem ? "problem" : "") + '"><dt>' + esc(f.label) + "</dt><dd>" + esc(f.value) +
-          (f.problem ? ' <span class="sig prob">Refused here: the notebook wants a number</span>' : "") + "</dd></div>";
+          (f.problem ? ' <span class="sig prob">Refused here: the notebook wants a number</span>' : "") +
+          (f.note ? ' <span class="prob">' + esc(f.note) + "</span>" : "") + "</dd></div>";
       }).join("") + "</dl>");
       out.push('<h3 class="sh">Facts, with the page they came from</h3><ol class="facts">' + r.facts.map(function (f, i) {
         return "<li><span class=\"fno\">" + (i + 1) + '</span><div><p class="claim">' + esc(f.claim) + '</p><blockquote>' + esc(f.quote) + '</blockquote><p class="src">' + esc(f.source) + "</p></div></li>";
@@ -621,38 +747,47 @@
         B.tasks.map(function (x) { return x.id; }).sort()[0] + " to " + B.tasks.map(function (x) { return x.id; }).sort().slice(-1)[0] + '.</p><p><a href="#tasks" data-act="close-to" data-to="tasks">Open the index of today\'s tasks</a></p></div>';
     }
     var d = t.id === B.detail.taskId ? B.detail : t.id === B.detailFailed.taskId ? B.detailFailed : null;
-    var g = GROUPS.filter(function (x) { return x.st === t.state; })[0];
+    var v = taskView(t);
+    var g = GROUPS.filter(function (x) { return x.st === v.state; })[0];
     var hn = openHeld(t.id);
+    var relStop = v.answer ? { at: B.now, code: "y", who: "You", what: "Released", text: "Your answer: " + v.answer + ". " + v.progress } : null;
     var out = ['<div class="sh-wrap">', closeBtn()];
-    out.push('<p class="sh-kicker">Task ' + t.id + (t["for"] === "vesper" ? ", for Vesper by name" : "") + "</p>");
+    out.push('<p class="sh-kicker">Task ' + t.id + (v.forV ? ", for Vesper by name" : "") + "</p>");
     out.push('<h2 id="sheet-title" class="sh-title">' + esc(t.title) + "</h2>");
-    out.push('<dl class="facts-row"><div><dt>State</dt><dd class="' + (hn ? "sig" : "") + '">' + esc(g.h) + "</dd></div>" +
-      "<div><dt>Who</dt><dd>" + whoCell(t) + "</dd></div><div><dt>From</dt><dd>" + esc(t.from) + "</dd></div>" +
+    out.push('<dl class="facts-row"><div><dt>State</dt><dd class="' + (hn ? "sig" : "") + '">' + esc(stateLabel(v, g)) + "</dd></div>" +
+      "<div><dt>Who</dt><dd>" + whoCell(v) + "</dd></div><div><dt>From</dt><dd>" + esc(t.from) + "</dd></div>" +
       "<div><dt>Attempt</dt><dd>" + (t.attempt ? t.attempt + " of 3" : "not started") + "</dd></div>" +
       (d ? "<div><dt>Delivered to</dt><dd>" + esc(d.delivery) + "</dd></div>" : "") + "</dl>");
     if (d) {
       out.push('<h3 class="sh">Instructions</h3><p class="para instr">' + esc(d.instructions) + "</p>");
       out.push('<p class="origin"><span>Where it came from</span> ' + esc(d.origin.item) + (d.origin.url ? ' <span class="tgt">' + esc(d.origin.url) + "</span>" : "") + "</p>");
       out.push('<h3 class="sh">Stops</h3>');
-      out.push(stopsHTML(d.timeline.map(function (s) {
-        return { at: s.at, code: STOP[s.what] || "·", who: s.who, what: s.what, text: s.text, red: s.what === "Gave up" && !!hn };
-      })));
+      var tl = d.timeline.map(function (s) {
+        return { at: s.at, code: STOP[s.what] || "·", who: s.who, what: s.what, text: ourWords(s.text), red: s.what === "Gave up" && !!hn };
+      });
+      if (relStop) tl.push(relStop);
+      out.push(stopsHTML(tl));
     } else {
-      out.push('<h3 class="sh">Where it stands</h3><p class="para">' + esc(t.progress) + "</p>");
+      out.push('<h3 class="sh">Where it stands</h3><p class="para">' + esc(v.progress) + "</p>");
+      if (t.draft) out.push('<h3 class="sh">The draft' + (v.answer ? ", with the time you chose" : ", not sent") + "</h3>" + draftHTML("s-"));
+      if (t.state === "confirm") {
+        out.push('<h3 class="sh">What the board understood' + (v.state === "confirm" ? ", for you to confirm" : "") + '</h3><div class="reading in-sheet">' + readingBody() + "</div>");
+      }
       var stops = [];
-      stops.push({ at: t.created, code: "n", who: (/^Watch (W-\d+)/.exec(t.from) || [0, "You"])[1], what: "Entered", text: t.from === "You" || /^You/.test(t.from) ? "Typed by you." : "From " + t.from + "." });
+      stops.push({ at: t.created, code: "n", who: (/^Watch (W-\d+)/.exec(t.from) || [0, "You"])[1], what: "Entered", text: /^You/.test(t.from) ? "Typed by you." : "From " + t.from + "." });
       var a = t.agent ? B.agent(t.agent) : null;
       if (a && a.since && a.taskId === t.id) stops.push({ at: a.since, code: t.state === "waiting" ? "q" : "d", who: a.name, what: t.state === "waiting" ? "Asked you" : "Picked up", text: a.now, red: t.state === "waiting" && !!hn });
-      if (t.finished) stops.push({ at: t.finished, code: t.state === "refused" ? "x" : "a", who: a ? a.name : null, what: t.state === "refused" ? "Refused" : "Delivered", text: t.progress, red: t.state === "refused" && !!hn });
+      if (t.finished) stops.push({ at: t.finished, code: t.state === "refused" ? "x" : "a", who: a ? a.name : null, what: t.state === "refused" ? "Refused" : "Delivered",
+        text: t.state === "refused" ? "The research notebook refused the result." : t.result && t.result.kind === "report" ? "Report delivered to you." : "Result delivered to the research notebook.", red: t.state === "refused" && !!hn });
       if (t.leaseUntil) stops.push({ at: t.leaseUntil, code: "h", who: a ? a.name : null, what: "Held until", text: "The hold on this task ends." });
       if (t.retryAt) stops.push({ at: t.retryAt, code: "o", who: null, what: "Offered again", text: "Attempt " + (t.attempt + 1) + " of 3." });
+      if (relStop) stops.push({ at: relStop.at, code: "y", who: "You", what: "Released", text: "Your answer: " + v.answer + "." });
       out.push('<h3 class="sh">Times on the board</h3>' + stopsHTML(stops) +
         '<p class="fine">No step-by-step log was kept for this task. These are the times the board holds for it.</p>');
     }
-    if (t.error) out.push('<div class="error"><h3 class="sh">' + (t.state === "refused" ? "Why it was refused" : "What went wrong") + '</h3><p class="para">' + esc(t.error) + "</p></div>");
-    out.push(resultHTML(t));
+    if (t.error) out.push('<div class="error"><h3 class="sh">' + (t.state === "refused" ? "Why it was refused" + (v.answer ? " at " + hm(t.finished) : "") : "What went wrong") + '</h3><p class="para">' + esc(t.error) + "</p></div>");
+    out.push(resultHTML(v));
     if (hn) out.push('<div class="sh-need"><h3 class="sh sig">Held for you</h3>' + needCard(hn, true) + "</div>");
-    else if (heldFor(t.id) && S.answered[heldFor(t.id).id]) out.push('<p class="para answered">Released at ' + hm(B.now) + ". Your answer: " + esc(S.answered[heldFor(t.id).id].option) + ".</p>");
     out.push("</div>");
     return out.join("");
   }
@@ -663,6 +798,8 @@
       return '<div class="sh-wrap">' + closeBtn() + '<p class="sh-kicker">Service</p><h2 id="sheet-title" class="sh-title">No service called ' + esc(id) + "</h2>" +
         '<p class="para">The board has eight: Vesper, and 001 to 007.</p></div>';
     }
+    var a0 = a;
+    a = agentView(a0);
     var t = a.taskId ? B.task(a.taskId) : null;
     var mine = pastEntries().filter(function (e) { return e.who === a.name || (e.task && B.task(e.task) && B.task(e.task).agent === a.id && (e.code === "a" || e.code === "x")); });
     var next = futureEntries().filter(function (e) { return e.who === a.name; });
@@ -680,7 +817,7 @@
       "<div><dt>Done today</dt><dd>" + a.doneToday + "</dd></div></dl>");
     out.push('<p class="para">' + esc(a.now) + "</p>");
     if (t) out.push('<p class="on-task">On ' + taskLink(t.id, t.id + " " + t.title) + (t.leaseUntil ? ", held until " + hm(t.leaseUntil) : "") + ".</p>");
-    out.push('<h3 class="sh">Its day, 09:00 to 15:00</h3>' + '<div class="big-strip">' + axis() + strip(a, true) + "</div>");
+    out.push('<h3 class="sh">Its day, 09:00 to 15:00</h3>' + '<div class="big-strip">' + axis() + strip(a0, true) + "</div>");
     if (a.state !== "offline") {
       out.push('<h3 class="sh">Its entries today</h3>' + (mine.length ? stopsHTML(mine.map(function (e) {
         return { at: e.at, code: e.code, who: e.task ? null : null, what: "", text: e.text, red: false };
@@ -741,23 +878,33 @@
   }
 
   /* ---------- events ---------- */
+  function openCompose() {
+    var go = function () {
+      S.compose.text = B.compose.typed; S.compose.phase = "reading"; S.compose.error = "";
+      render();
+      document.getElementById("compose").scrollIntoView({ block: "start" });
+      document.getElementById("job").focus({ preventScroll: true });
+    };
+    if (sheet.open) {
+      var d = sheetDepth();
+      if (d > 0) { var once = function () { window.removeEventListener("popstate", once); setTimeout(go, 0); }; window.addEventListener("popstate", once); history.go(-d); return; }
+      history.replaceState(null, "", location.pathname + location.search); route();
+    }
+    go();
+  }
   function answer(id, option) {
-    S.answered[id] = { option: option };
-    S.order.push(id);
+    if (id === "N-5" && option === "Edit") {      /* Edit is not an answer: it opens the job in the give-work box, N-5 stays held */
+      openCompose();
+      say("The Pinecrest job is open in the give-work box. N-5 stays held until you confirm or discard it.");
+      return;
+    }
+    setAnswer(id, option);
     var n = byNeed(id);
     var left = B.needsMe.filter(function (x) { return open(x.id); }).length;
     var inSheet = sheet.open;
     render();
     if (inSheet) route2();
-    say(n.title + ": " + option + ". Released. " + (left ? left + " still held." : "Nothing is held for you now."));
-    if (id === "N-5" && option === "Edit") {
-      if (inSheet) closeSheet();
-      S.compose.text = B.compose.typed; S.compose.phase = "reading"; S.compose.error = "";
-      render();
-      document.getElementById("compose").scrollIntoView({ block: "start" });
-      document.getElementById("job").focus({ preventScroll: true });
-      return;
-    }
+    say(n.title + ": " + option + ". Released. " + taskView(B.task(n.taskId)).progress + " " + (left ? left + " still held." : "Nothing is held for you now."));
     if (!inSheet) {
       var next = document.querySelector("#needs .need .opt") || document.querySelector("#needs .released .opt") || document.getElementById("needs");
       next.focus({ preventScroll: true });
@@ -799,13 +946,22 @@
     if (act === "close") { closeSheet(); return; }
     if (act === "early") { S.showEarly = !S.showEarly; render(); document.querySelector("[data-act=early]").focus(); return; }
     if (act === "answer") { answer(el.getAttribute("data-n"), el.getAttribute("data-o")); return; }
+    if (act === "draft") {
+      S.draft = !S.draft;
+      render();
+      var dr = S.draft && document.getElementById("draft");
+      if (dr) { dr.focus({ preventScroll: true }); dr.scrollIntoView({ block: "nearest" }); }
+      else { var tg = document.querySelector("[data-act=draft]"); if (tg) tg.focus({ preventScroll: true }); }
+      return;
+    }
     if (act === "undo") {
       var id = el.getAttribute("data-n");
-      delete S.answered[id];
-      S.order = S.order.filter(function (x) { return x !== id; });
+      var fromCompose = !!el.closest("#entered");
+      unanswer(id);
       render();
+      if (sheet.open) route2();
       say(byNeed(id).title + ": held again.");
-      var back = document.getElementById(id); if (back) back.focus();
+      var back = fromCompose ? document.getElementById("job") : document.getElementById(id); if (back) back.focus();
       return;
     }
     if (act === "example") {
@@ -813,8 +969,9 @@
       render(); var j = document.getElementById("job"); j.focus(); j.setSelectionRange(j.value.length, j.value.length); return;
     }
     if (act === "c-confirm") {
-      S.compose.phase = "entered"; S.added += 1; S.compose.text = "";
-      render(); document.getElementById("entered").focus(); say("Entered at " + hm(B.now) + "."); return;
+      setAnswer("N-5", "Confirm");                /* the same act as Confirm on N-5 */
+      S.compose.phase = "entered"; S.compose.text = "";
+      render(); document.getElementById("entered").focus(); say("Entered at " + NOWT + " as W-04. N-5 is released."); return;
     }
     if (act === "c-edit") { S.compose.phase = "idle"; render(); var jj = document.getElementById("job"); jj.focus(); jj.setSelectionRange(jj.value.length, jj.value.length); return; }
     if (act === "c-cancel" || act === "c-new") { S.compose = { text: "", phase: "idle", error: "" }; render(); document.getElementById("job").focus(); if (act === "c-cancel") say("Cancelled. Nothing was added."); return; }
