@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent board · Main titles</title>
+<meta name="description" content="Raghav's agent board, set as the opening titles of a sixties picture: the cast, what needs him, the roll of tasks, the watches and the next picture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@62..125,400..800&family=DM+Serif+Display:ital@1&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#needs">Skip to what needs you</a>
+
+<header class="bar" id="bar">
+  <a class="bar-count" href="#needs" id="bar-count">
+    <span class="bar-num" id="bar-num">5</span><span class="bar-word" id="bar-word">need you</span>
+  </a>
+  <nav class="bar-nav" aria-label="Sections">
+    <a href="#cast">Cast</a>
+    <a href="#roll">Roll</a>
+    <a href="#watches">Watches</a>
+    <a href="#compose" class="bar-new">New job</a>
+  </nav>
+  <p class="bar-time" id="bar-time"></p>
+  <a class="bar-demos" href="../index.html">All demos</a>
+</header>
+
+<button class="skip-titles" id="skip-titles" type="button" hidden>Skip titles</button>
+
+<main id="main">
+  <section class="card opening" id="cast" aria-label="The cast" tabindex="-1"></section>
+
+  <section class="card needs" id="needs" aria-labelledby="needs-h" tabindex="-1">
+    <div class="wrap needs-grid">
+      <div class="needs-count">
+        <h2 class="sr" id="needs-h">Needs you</h2>
+        <p class="needs-big" aria-hidden="true"><span class="big-num" id="needs-num">5</span></p>
+        <p class="needs-word" id="needs-word">need you</p>
+        <div class="tally" id="tally" aria-hidden="true"></div>
+        <p class="needs-oldest" id="needs-oldest"></p>
+      </div>
+      <div class="needs-main" id="needs-main"></div>
+    </div>
+  </section>
+
+  <section class="card roll" id="roll" aria-labelledby="roll-h" tabindex="-1">
+    <div class="wrap">
+      <header class="sec-head">
+        <h2 class="sec-title" id="roll-h">The roll</h2>
+        <p class="sec-sub" id="roll-sub"></p>
+      </header>
+      <div id="groups"></div>
+    </div>
+  </section>
+
+  <section class="card watches" id="watches" aria-labelledby="watches-h" tabindex="-1">
+    <div class="wrap">
+      <header class="sec-head">
+        <h2 class="sec-title" id="watches-h">The watches</h2>
+        <p class="sec-sub">Pages the board looks at on a schedule, and what it found last time.</p>
+      </header>
+      <ol class="watch-list" id="watch-list"></ol>
+    </div>
+  </section>
+
+  <section class="card compose" id="compose" aria-labelledby="compose-h" tabindex="-1">
+    <div class="wrap">
+      <header class="sec-head">
+        <h2 class="sec-title" id="compose-h">The next picture</h2>
+        <p class="sec-sub">Say what needs doing in plain English. The board reads it back before anything starts.</p>
+      </header>
+      <form class="ask" id="ask-form" autocomplete="off" novalidate>
+        <label class="sr" for="ask">What needs doing?</label>
+        <textarea id="ask" name="ask" rows="1" placeholder="What needs doing?" aria-describedby="ask-msg" enterkeyhint="go"></textarea>
+        <button class="btn btn--bone ask-go" type="submit">Read it back</button>
+      </form>
+      <p class="ask-msg" id="ask-msg" aria-live="polite"></p>
+      <div class="examples" id="examples"></div>
+      <div id="callsheet"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="wrap foot-in">
+    <p id="foot-note"></p>
+    <a href="../index.html">All demos</a>
+  </div>
+</footer>
+
+<div class="tc" id="tc" role="dialog" aria-modal="true" aria-labelledby="tc-title" hidden></div>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

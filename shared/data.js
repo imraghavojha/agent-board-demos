@@ -112,7 +112,19 @@
       id: "T-0412", title: "Reply to Ines Marchetti about a call next week", state: "waiting", "for": "vesper",
       agent: "vesper", from: "You", created: "2026-12-09T13:55:00-06:00", leaseUntil: null, attempt: 1,
       progress: "Draft ready. Needs a time from you before it sends.",
-      question: "N-2", result: null
+      question: "N-2", result: null,
+      /* The reply Vesper drafted. "[time]" is filled in once Raghav picks one. Shown by "Show me the draft". */
+      draft: {
+        to: "Ines Marchetti", subject: "Re: A call next week",
+        paragraphs: [
+          "Hi Ines,",
+          "Thank you for the two options. [time] works well for me.",
+          "I will send a calendar invitation with a video link. If it is easier to talk by phone, tell me which number to call.",
+          "Best,",
+          "Raghav"
+        ],
+        note: "Vesper fills in the time you choose and sends it from your account. Nothing has been sent yet."
+      }
     },
     {
       id: "T-0421", title: "Research Pallas Freight", state: "queued", "for": "workers",
@@ -297,7 +309,7 @@
       warning: "The 10:00 run has sat unclaimed for 4 h 32 min. No worker has picked it up, and the 12:00 and 14:00 runs are waiting behind it.",
       waitingSince: "2026-12-09T10:00:00-06:00",
       then: "Tell me what changed, with the old and new text.",
-      today: { runs: 4, found: 0 }
+      today: { runs: 5, found: 0 }
     },
     {
       id: "W-04", name: "Pinecrest one-bedrooms", what: "New listings on one apartments page",

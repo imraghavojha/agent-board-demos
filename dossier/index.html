@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dossier · Agent board</title>
+<meta name="description" content="The agent board as the paperwork on a section head's desk.">
+<meta name="theme-color" content="#24211c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="tray" data-show="tray">
+<a class="skip" href="#main">Skip to the papers</a>
+
+<header class="deskhead">
+  <p class="brand"><span class="brand-name">The Board</span><span class="brand-sub" id="deskclock"></span></p>
+  <a class="alldemos" href="../index.html">All demos</a>
+</header>
+
+<nav class="tabs" aria-label="Papers on the desk">
+  <a class="tab" data-tab="tray" href="#needs">Tray <b class="t-count" id="tab-count"></b></a>
+  <a class="tab t-roster" data-tab="roster" href="#roster">Roster</a>
+  <a class="tab" data-tab="files" href="#files">Files</a>
+  <a class="tab" data-tab="orders" href="#orders">Orders <span class="t-late" aria-hidden="true"></span><span class="sr-only">, one overdue</span></a>
+  <a class="tab" data-tab="draft" href="#draft">Draft</a>
+  <a class="tab t-log" data-tab="log" href="#log">Log</a>
+</nav>
+
+<main class="desk" id="main">
+  <div class="col col-left">
+    <section class="doc" data-doc="roster" id="doc-roster" aria-labelledby="h-roster"></section>
+  </div>
+  <div class="col col-center">
+    <section class="doc" data-doc="tray" id="doc-tray" aria-labelledby="h-tray"></section>
+    <section class="doc" data-doc="files" id="doc-files" aria-labelledby="h-files"></section>
+    <section class="doc" data-doc="task" id="doc-task" aria-labelledby="h-task"></section>
+    <section class="doc" data-doc="orders" id="doc-orders" aria-labelledby="h-orders"></section>
+    <section class="doc" data-doc="draft" id="doc-draft" aria-labelledby="h-draft"></section>
+  </div>
+  <div class="col col-right">
+    <section class="doc" data-doc="log" id="doc-log" aria-labelledby="h-log"></section>
+  </div>
+</main>
+
+<p class="sr-only" aria-live="polite" id="announce"></p>
+
+<script src="../shared/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
