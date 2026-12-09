@@ -8,11 +8,11 @@
   var LAYOUTS = {
     wide: {
       w: 288, h: 176, wallH: 36,
-      door: { x: 4, y: 2 },
-      shelf: { x: 30, y: 5, w: 34 },
-      clock: { cx: 80, cy: 16, r: 10 },
-      board: { x: 96, y: 2, w: 100, h: 32 },
-      dials: { "W-01": [109, 12, 8], "W-02": [133, 12, 8], "W-03": [157, 12, 8], "W-04": [181, 12, 8] },
+      door: { x: 2, y: 2 },
+      shelf: { x: 27, y: 5, w: 46 },
+      clock: { cx: 85, cy: 16, r: 10 },
+      board: { x: 98, y: 2, w: 100, h: 32 },
+      dials: { "W-01": [111, 12, 8], "W-02": [135, 12, 8], "W-03": [159, 12, 8], "W-04": [183, 12, 8] },
       cabinet: { x: 252, y: 126 },
       picture: { x: 250, y: 5 },
       vesper: { x: 212, y: 24 },
@@ -21,24 +21,25 @@
       counter: { x: 136, y: 158, w: 106, h: 18 },
       tray: { x: 150, y: 128 },
       bell: { x: 212, y: 145 },
-      plants: [[4, 150], [100, 148], [200, 18]]
+      plants: [[4, 150], [100, 148], [202, 18]]
     },
     tall: {
-      w: 96, h: 452, wallH: 50,
-      door: { x: 2, y: 14 },
-      shelf: { x: 2, y: 198, w: 34, floor: true },
-      clock: { cx: 35, cy: 24, r: 9 },
-      board: { x: 47, y: 1, w: 48, h: 46 },
-      dials: { "W-01": [59, 10, 6], "W-02": [83, 10, 6], "W-03": [59, 30, 6], "W-04": [83, 30, 6] },
-      cabinet: { x: 64, y: 198 },
+      // everything that tells him what is happening fits the first phone screen; shelf and cabinet sit just below
+      w: 130, h: 284, wallH: 34, narrow: true,
+      door: { x: 2, y: 0 },
+      shelf: { x: 4, y: 232, w: 46, floor: true },
+      clock: { cx: 36, cy: 15, r: 9 },
+      board: { x: 50, y: 1, w: 78, h: 30 },
+      dials: { "W-01": [60, 11, 7], "W-02": [79, 11, 7], "W-03": [98, 11, 7], "W-04": [117, 11, 7] },
+      cabinet: { x: 96, y: 236 },
       picture: null,
-      vesper: { x: 12, y: 46 },
-      desks: { "001": [0, 240], "002": [48, 240], "003": [0, 294], "004": [48, 294], "005": [0, 348], "006": [48, 348], "007": [0, 402] },
-      spots: { vesper: [10, 118], "004": [64, 120], "001": [13, 150], "002": [61, 150], "003": [13, 150], "005": [13, 150], "006": [61, 150], "007": [13, 150] },
-      counter: { x: 0, y: 176, w: 96, h: 18 },
-      tray: { x: 14, y: 147 },
-      bell: { x: 70, y: 163 },
-      plants: [[60, 420], [40, 214]]
+      vesper: { x: 2, y: 30 }, rugH: 18, rugW: 70,
+      desks: { "001": [3, 86], "002": [46, 86], "003": [89, 86], "004": [3, 132], "005": [46, 132], "006": [89, 132], "007": [3, 178] },
+      spots: { vesper: [78, 48], "004": [106, 50], "001": [78, 48], "002": [106, 50], "003": [106, 50], "005": [106, 50], "006": [106, 50], "007": [106, 50] },
+      counter: { x: 46, y: 211, w: 84, h: 16 },
+      tray: { x: 52, y: 182 },
+      bell: { x: 104, y: 199 },
+      plants: [[62, 240]]
     }
   };
   var IDS = ["vesper", "001", "002", "003", "004", "005", "006", "007"];
@@ -47,7 +48,7 @@
   var S = {
     agent: {}, needs: B.needsMe.map(function (n) { return n.id; }),
     watch: {}, parcels: B.tasks.filter(function (t) { return t.state === "queued"; }).map(function (t) { return t.id; }),
-    task: {}, answered: {}
+    task: {}, next: {}, owner: {}
   };
   B.agents.forEach(function (a) { S.agent[a.id] = { state: a.state, now: a.now, since: a.since }; });
   B.watches.forEach(function (w) { S.watch[w.id] = w.health; });
@@ -92,6 +93,8 @@
   }
 
   function place(el, x, y, w, h) {
+    if (x < 1) { w += x - 1; x = 1; }              // keep every target (and its outline) inside the room
+    if (x + w > L.w - 1) w = L.w - 1 - x;
     el.style.left = x * scale + "px"; el.style.top = y * scale + "px";
     el.style.width = w * scale + "px"; el.style.height = h * scale + "px";
   }
@@ -121,23 +124,23 @@
       return (S.agent[a].state === "waiting" ? 0 : 1) - (S.agent[b].state === "waiting" ? 0 : 1);
     });
     order.forEach(function (id) {
-      var el = hitButton("agent:" + id, "", function () { openHash("agent=" + id, el); });
+      var el = hitButton("agent:" + id, "", function () { openFromRoom("agent=" + id, el); });
       hookPeek(el, function () { return "agent=" + id; });
     });
-    var tr = hitButton("needs", "", function (el) { openHash("needs", el); });
+    var tr = hitButton("needs", "", function (el) { openFromRoom("needs", el); });
     hookPeek(tr, function () { return "needs"; });
-    hitButton("bell", "Give work: the service bell. Type a job for the board.", function (el) { openHash("give", el); });
+    hitButton("bell", "Give work: the service bell. Type a job for the board.", function (el) { openFromRoom("give", el); });
     B.watches.forEach(function (w) {
-      var el = hitButton("watch:" + w.id, "", function () { openHash("watch=" + w.id, el); });
+      var el = hitButton("watch:" + w.id, "", function () { openFromRoom("watch=" + w.id, el); });
       hookPeek(el, function () { return "watch=" + w.id; });
     });
-    for (var i = 0; i < 4; i++) (function (i) {
-      var el = hitButton("parcel:" + i, "", function () { if (S.parcels[i]) openHash("task=" + S.parcels[i], el); });
+    for (var i = 0; i < 3; i++) (function (i) {
+      var el = hitButton("parcel:" + i, "", function () { if (S.parcels[i]) openFromRoom("task=" + S.parcels[i], el); });
       hookPeek(el, function () { return S.parcels[i] ? "task=" + S.parcels[i] : null; });
     })(i);
-    hitButton("files:done", "", function (el) { openHash("files=done", el); });
-    hitButton("files:trouble", "", function (el) { openHash("files=trouble", el); });
-    hitButton("clock", "Clock: Wednesday 9 December, 14:32", function (el) { openHash("clock", el); });
+    hitButton("files:done", "", function (el) { openFromRoom("files=done", el); });
+    hitButton("files:trouble", "", function (el) { openFromRoom("files=trouble", el); });
+    hitButton("clock", "Clock: Wednesday 9 December, 14:32", function (el) { openFromRoom("clock", el); });
     var door = hitButton("door", "All demos", null, "a");
     door.href = "../index.html";
     // names on the desk fronts
@@ -158,17 +161,18 @@
     }
     if (id === "vesper") return [L.vesper.x, L.vesper.y, 72, 52];
     var d = L.desks[id];
-    return [d[0] + 1, d[1] + 6, 46, 42];
+    return [d[0] + (L.narrow ? 0 : 1), d[1] + 6, L.narrow ? 40 : 46, 42];
   }
 
   function layoutHits() {
     IDS.forEach(function (id) {
       var el = hitEls["agent:" + id], a = S.agent[id], b = agentBox(id);
       place(el, b[0], b[1], b[2], b[3]);
-      el.setAttribute("aria-label", nameOf(id) + ", " + stateWords(id) + ". " + a.now);
+      el.setAttribute("aria-label", nameOf(id) + ", " + stateWords(id) + ". " + a.now + (S.next[id] ? " Next: " + B.task(S.next[id]).title + "." : ""));
       el.classList.toggle("is-waiting", a.state === "waiting");
       var n = hitEls["name:" + id];
       if (id === "vesper") place(n, L.vesper.x + 22, L.vesper.y + 39, 28, 8);
+      else if (L.narrow) place(n, L.desks[id][0] + 1, L.desks[id][1] + 37, 24, 9);
       else place(n, L.desks[id][0] + 2, L.desks[id][1] + 37, 29, 9);
     });
     var t = L.tray, n = S.needs.length;
@@ -180,11 +184,11 @@
       place(el, d[0] - d[2] - 3, d[1] - d[2] - 3, 2 * d[2] + 7, 2 * d[2] + 14);
       el.setAttribute("aria-label", "Watch " + w.id + ", " + w.name + ": " + watchWords(w.id));
     });
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 3; i++) {
       var el = hitEls["parcel:" + i], id = S.parcels[i];
-      if (id && i < 2) {
+      if (id) {
         el.hidden = false;
-        place(el, L.shelf.x + 1 + i * 15, L.shelf.y, 15, 13);
+        place(el, L.shelf.x + 1 + i * 14, L.shelf.y, 14, 13);
         el.setAttribute("aria-label", "Parcel on the shelf: " + id + ", " + B.task(id).title + ", waiting for a worker");
       } else el.hidden = true;
     }
@@ -217,7 +221,7 @@
     if (l.picture) PX.picture(c, l.picture.x, l.picture.y);
     PX.door(c, l.door.x, l.door.y);
     // the shelf of parcels waiting for a worker
-    var sh = l.shelf, np = Math.min(2, S.parcels.length);
+    var sh = l.shelf, np = Math.min(3, S.parcels.length);
     if (sh.floor) {                                  // on the phone it is a low bench on the floor
       PX.rect(c, sh.x + 2, sh.y + 16, 2, 6, P.ink); PX.rect(c, sh.x + sh.w - 4, sh.y + 16, 2, 6, P.ink);
     }
@@ -232,12 +236,12 @@
     // desks, back to front
     var V = S.agent.vesper.state;
     c.save(); c.translate(l.vesper.x, l.vesper.y);
-    PX.drawVesperDesk(c, V, t, { noFloor: true, noStand: true, dim: true });
+    PX.drawVesperDesk(c, V, t, { noFloor: true, noStand: true, dim: true, slip: !!S.next.vesper, rugH: l.rugH, rugW: l.rugW });
     c.restore();
     Object.keys(l.desks).sort(function (a, b) { return l.desks[a][1] - l.desks[b][1]; }).forEach(function (id) {
       var d = l.desks[id];
       c.save(); c.translate(d[0], d[1]);
-      PX.drawWorkerDesk(c, id, S.agent[id].state, t, { noFloor: true, noStand: true, dim: true });
+      PX.drawWorkerDesk(c, id, S.agent[id].state, t, { noFloor: true, noStand: true, dim: true, narrow: !!l.narrow, slip: !!S.next[id] });
       c.restore();
     });
     l.plants.forEach(function (p) { PX.plant(c, p[0], p[1], t); });
@@ -264,7 +268,7 @@
   /* ======================= Cards ======================= */
   var card = document.getElementById("card");
   var cardBody = document.getElementById("card-body");
-  var pinned = false, opener = null, peekTimer = null, peeking = false;
+  var pinned = false, opener = null, peekTimer = null, peeking = false, notice = null;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -305,19 +309,20 @@
     if (!ag) return cardMissing("There is no agent called " + id + " on the board.");
     title(nameOf(id), sinceWords(id));
     para(a.now);
+    if (S.next[id]) cardBody.appendChild(el("p", "card-next", "Next: " + B.task(S.next[id]).title + " (" + S.next[id] + "), after this."));
     var n = a.state === "waiting" ? needFor(id) : null;
     if (n) {
       cardBody.appendChild(el("p", "card-q", n.title));
       actions(answerButtons(n));
     } else if (ag.taskId && a.state !== "offline") {
-      actions([btn("Open " + ag.taskId, function () { openHash("task=" + ag.taskId); })]);
+      actions([btn("Open " + ag.taskId, function () { openLink("task=" + ag.taskId); })]);
     }
   }
 
   function answerButtons(n) {
     return n.options.map(function (opt) {
       if (opt === "Show me the draft") return btn(opt, function () { showDraft(n); }, "ghost");
-      if (n.id === "N-5" && opt === "Edit") return btn(opt, function () { openHash("compose"); }, "ghost");
+      if (n.id === "N-5" && opt === "Edit") return btn(opt, function () { openLink("compose"); }, "ghost");
       return btn(opt, function () { answer(n.id, opt); });
     });
   }
@@ -354,7 +359,6 @@
     S.needs.forEach(function (id) {
       var it = need(id), li = el("li", "need");
       li.id = "draft-" + id;
-      li.appendChild(el("p", "need-from", it.from + " · " + B.ago(it.since)));
       li.appendChild(el("p", "need-q", it.title));
       var row = el("div", "card-actions");
       answerButtons(it).forEach(function (b) { row.appendChild(b); });
@@ -390,7 +394,7 @@
       return which === "done" ? s === "done" : (s === "retrying" || s === "gave_up" || s === "refused");
     });
   }
-  var STATE_WORD = { queued: "Waiting for a worker", working: "Working", waiting: "Waiting for you", done: "Done",
+  var STATE_WORD = { started: "Watch started", queued: "Waiting for a worker", working: "Working", waiting: "Waiting for you", done: "Done",
     retrying: "Failed, trying again", gave_up: "Gave up", refused: "Refused", confirm: "Waiting for you to confirm", dropped: "Dropped" };
 
   function cardFiles(which) {
@@ -399,7 +403,7 @@
     var ul = el("ul", "rows");
     list.forEach(function (t) {
       var li = el("li");
-      var b = btn("", function () { openHash("task=" + t.id); }, "row");
+      var b = btn("", function () { openLink("task=" + t.id); }, "row");
       b.appendChild(el("span", "row-title", t.title));
       b.appendChild(el("span", "row-meta", STATE_WORD[S.task[t.id]] + (t.finished ? " " + B.clock(t.finished) : "")));
       li.appendChild(b); ul.appendChild(li);
@@ -408,26 +412,43 @@
     cardBody.appendChild(ul);
   }
 
+  /* A task's story: a column of dots, each a time and two or three words; the full sentence opens on tap. */
+  var SHORT = {
+    "T-0416": ["Posting found", "Queued", "001 picked up", "Found the site", "Headcount quoted", "Checked the blog", "Result ready", "Delivered"],
+    "T-0409": ["You asked", "002 tries", "Login wall", "003 tries", "Old copy only", "005 tries", "PDF behind login", "Gave up"]
+  };
   function cardTask(id) {
     var t = B.task(id);
     if (!t) return cardMissing(id + " is not on the board.");
-    var st = S.task[id], who = t.agent || t.lastAgent;
+    var st = S.task[id], who = S.owner[id] || t.agent || t.lastAgent;
     title(t.title, id + " · " + STATE_WORD[st] + (who ? " · " + nameOf(who) : ""));
     var det = B.detail.taskId === id ? B.detail : B.detailFailed.taskId === id ? B.detailFailed : null;
-    var steps = det ? det.timeline.map(function (s) { return { at: s.at, what: s.what, text: s.text, bad: s.what === "Failed" || s.what === "Gave up" }; })
-      : synthSteps(t, st);
+    var steps;
+    if (det) {
+      steps = det.timeline.map(function (s, i) {
+        return { at: s.at, short: SHORT[id][i], text: s.text, bad: s.what === "Failed" || s.what === "Gave up" };
+      });
+      if (st !== t.state) steps.push(afterAnswer(id, st));
+    } else steps = synthSteps(t, st);
     var ol = el("ol", "timeline");
     steps.forEach(function (s, i) {
       var li = el("li", s.bad ? "bad" : (i === steps.length - 1 ? "last" : ""));
-      li.appendChild(el("span", "tl-time", s.at ? B.clock(s.at) : "now"));
-      var tx = el("span", "tl-text");
-      tx.appendChild(el("b", null, s.what));
-      if (s.text) tx.appendChild(document.createTextNode(" " + s.text));
-      li.appendChild(tx);
+      var head = s.text ? el("button", "tl-step") : el("div", "tl-step");
+      if (s.text) { head.type = "button"; head.setAttribute("aria-expanded", "false"); }
+      head.appendChild(el("span", "tl-time", s.at ? B.clock(s.at) : ""));
+      head.appendChild(el("span", "tl-short", s.short));
+      li.appendChild(head);
+      if (s.text) {
+        var more = el("p", "tl-more", s.text); more.hidden = true;
+        head.addEventListener("click", function () {
+          more.hidden = !more.hidden; head.setAttribute("aria-expanded", String(!more.hidden)); reposition();
+        });
+        li.appendChild(more);
+      }
       ol.appendChild(li);
     });
     cardBody.appendChild(ol);
-    if (t.error && (st === "retrying" || st === "gave_up" || st === "refused")) para(t.error, "card-text warn");
+    if (!det && t.error && (st === "retrying" || st === "refused")) para(t.error, "card-text warn");
     if (t.result) resultBlock(t.result);
     var n = B.needsMe.filter(function (x) { return x.taskId === id && S.needs.indexOf(x.id) >= 0; })[0];
     if (n) {
@@ -437,15 +458,41 @@
     }
   }
 
+  function afterAnswer(id, st) {                   // the one step an answer adds to a story
+    if (st === "queued" && S.owner[id]) return { short: (S.owner[id] === B.task(id).agent ? "Back to " : "Given to ") + nameOf(S.owner[id]) };
+    if (st === "queued") return { short: "Back on the shelf" };
+    if (st === "dropped") return { short: "Dropped" };
+    if (st === "done") return { short: "Sent again" };
+    if (st === "started") return { short: "Watch running" };
+    return { short: STATE_WORD[st] };
+  }
+
+  // Tasks without a story in the data: only the times the task itself has, never borrowed ones.
   function synthSteps(t, st) {
-    var s = [{ at: t.created, what: "Created", text: "by " + t.from + "." }];
-    if (st === "queued") s.push({ at: null, what: "Waiting", text: t.progress });
-    else if (t.agent && st !== "confirm") s.push({ at: (B.agent(t.agent) || {}).since || null, what: "Picked up", text: "by " + nameOf(t.agent) + (t.attempt > 1 ? ", attempt " + t.attempt + "." : ".") });
-    if (st === "retrying") s.push({ at: null, what: "Failed", text: "Offered again at " + B.clock(t.retryAt) + ".", bad: true });
-    else if (st === "gave_up") s.push({ at: null, what: "Gave up", text: "after " + t.attempt + " attempts.", bad: true });
-    else if (st === "refused") s.push({ at: t.finished, what: "Refused", text: "by the research notebook.", bad: true });
-    else if (st === "done" || t.finished) s.push({ at: t.finished, what: "Done", text: t.progress });
-    else if (st !== "queued") s.push({ at: null, what: "Now", text: st === t.state ? t.progress : STATE_WORD[st] + "." });
+    var from = /^You/.test(t.from) ? "You asked" : "From " + t.from.split(",")[0].replace("Watch ", "");
+    var s = [{ at: t.created, short: from }];
+    var last = function (o) { s.push(o); };
+    if (t.state === "refused") last({ at: t.finished, short: "Delivered" });
+    if (t.state === "refused" && st !== "refused") last({ short: "Refused", bad: true });
+    if (st !== t.state) { last(afterAnswer(t.id, st)); return s; }
+    switch (st) {
+      case "queued": last({ short: "On the shelf", text: t.progress }); break;
+      case "working":
+        last({ short: nameOf(t.agent) + " working", text: t.progress });
+        if (t.leaseUntil) last({ at: t.leaseUntil, short: "Lease ends" });
+        break;
+      case "waiting": last({ short: nameOf(t.agent) + " asks you", text: t.progress }); break;
+      case "done":
+        if (t.agent) last({ short: "By " + nameOf(t.agent) });
+        last({ at: t.finished, short: "Done", text: t.progress });
+        break;
+      case "retrying":
+        last({ short: "Attempt " + t.attempt + " failed", bad: true, text: t.error });
+        last({ at: t.retryAt, short: "Tries again" });
+        break;
+      case "refused": last({ short: "Refused", bad: true }); break;
+      case "confirm": last({ short: "Waiting for you", text: t.progress }); break;
+    }
     return s;
   }
 
@@ -454,20 +501,31 @@
     if (r.kind === "company") {
       var dl = el("dl");
       r.fields.forEach(function (f) {
-        var dt = el("dt", null, f.label), dd = el("dd", f.problem ? "problem" : null, f.value);
-        dl.appendChild(dt); dl.appendChild(dd);
+        dl.appendChild(el("dt", null, f.label)); dl.appendChild(el("dd", f.problem ? "problem" : null, f.value));
       });
       box.appendChild(dl);
+      var quotes = el("div", "quotes"); quotes.hidden = true;
       r.facts.forEach(function (f) {
         var q = el("blockquote");
         q.appendChild(el("p", null, "“" + f.quote + "”"));
         q.appendChild(el("cite", null, f.source));
-        box.appendChild(q);
+        quotes.appendChild(q);
       });
+      var b = btn(r.facts.length + " sources", function () {
+        quotes.hidden = !quotes.hidden; b.setAttribute("aria-expanded", String(!quotes.hidden)); reposition();
+      }, "ghost small");
+      b.setAttribute("aria-expanded", "false");
+      box.appendChild(b); box.appendChild(quotes);
     } else {
       box.appendChild(el("p", "result-title", r.title));
-      r.paragraphs.forEach(function (p) { box.appendChild(el("p", null, p)); });
-      if (r.sources && r.sources.length) box.appendChild(el("cite", null, r.sources.join(" · ")));
+      var body = el("div", "quotes"); body.hidden = true;
+      r.paragraphs.forEach(function (p) { body.appendChild(el("p", null, p)); });
+      if (r.sources && r.sources.length) body.appendChild(el("cite", null, r.sources.join(" · ")));
+      var rb = btn("Read the report", function () {
+        body.hidden = !body.hidden; rb.setAttribute("aria-expanded", String(!body.hidden)); reposition();
+      }, "ghost small");
+      rb.setAttribute("aria-expanded", "false");
+      box.appendChild(rb); box.appendChild(body);
     }
     cardBody.appendChild(box);
   }
@@ -502,7 +560,7 @@
     var row = el("div", "card-actions");
     row.appendChild(btn("Confirm", function () {
       if (S.needs.indexOf("N-5") >= 0) answer("N-5", "Confirm", true);
-      else { closeCard(); toast("Already on the board.", null); }
+      else { showInstead("watch=W-04"); notice = { text: "Already confirmed.", undo: null }; render("watch=W-04", false); }
     }));
     row.appendChild(btn("Cancel", function () { closeCard(); }, "ghost"));
     holder.appendChild(row);
@@ -515,6 +573,16 @@
   /* -- opening, placing and closing the card -- */
   function render(hash, asPeek) {
     cardBody.innerHTML = "";
+    if (notice && !asPeek) {                       // what the last answer did, with Undo: inside the card, never over a control
+      var nb = el("div", "notice");
+      nb.setAttribute("role", "status");
+      nb.appendChild(el("span", null, notice.text));
+      if (notice.undo) { var u = notice.undo; nb.appendChild(btn("Undo", function () { notice = null; u(); }, "ghost small")); }
+      var x = btn("×", function () { notice = null; nb.remove(); }, "ghost small x");
+      x.setAttribute("aria-label", "Dismiss");
+      nb.appendChild(x);
+      cardBody.appendChild(nb);
+    }
     var m, key = null;
     if ((m = /^agent=(.+)$/.exec(hash))) { cardAgent(decodeURIComponent(m[1])); key = "agent:" + m[1]; }
     else if (hash === "needs") { cardNeeds(); key = "needs"; }
@@ -537,6 +605,7 @@
   function keyForTask(id) {
     var i = S.parcels.indexOf(id); if (i >= 0 && i < 2) return "parcel:" + i;
     var t = B.task(id); if (!t) return null;
+    if (S.owner[id]) return "agent:" + S.owner[id];
     if (t.agent && S.agent[t.agent] && (S.task[id] === "working" || S.task[id] === "waiting")) return "agent:" + t.agent;
     var s = S.task[id];
     if (s === "done") return "files:done";
@@ -557,21 +626,44 @@
   }
 
   function reposition() { if (!card.hidden) position(hits.querySelector(".selected")); }
+  /* While the pointer rests where a card just closed, pointing does not pop up another card. */
+  var suppressPeek = false, ptrX = -1, ptrY = -1, supX = 0, supY = 0;
+  document.addEventListener("pointermove", function (e) {
+    ptrX = e.clientX; ptrY = e.clientY;
+    if (suppressPeek && Math.abs(ptrX - supX) + Math.abs(ptrY - supY) > 6) suppressPeek = false;
+  });
+
   function closeCardSilently() {
-    card.hidden = true; pinned = false; peeking = false;
+    var wasOpen = !card.hidden;
+    card.hidden = true; pinned = false; peeking = false; notice = null;
     document.body.classList.remove("card-open");
     Array.prototype.forEach.call(hits.querySelectorAll(".selected"), function (e) { e.classList.remove("selected"); });
+    if (wasOpen) { suppressPeek = true; supX = ptrX; supY = ptrY; }
   }
 
-  function openHash(hash, from) {
+  /* History: one entry means "a card is open". Opening something else from the room replaces it;
+     following a link inside a card (an agent's task, a drawer's row) stacks, so Back returns. Close closes. */
+  function depth() { return (history.state && history.state.pr) || 0; }
+  var clearing = false;
+  function openFromRoom(hash, from) {
     if (from) opener = from;
-    peeking = false;
-    if (location.hash === "#" + hash) { route(); return; }
-    history.pushState({ pr: 1 }, "", "#" + hash);
+    peeking = false; notice = null;
+    if (!card.hidden && pinned && location.hash.length > 1) history.replaceState({ pr: depth() }, "", "#" + hash);
+    else if (location.hash !== "#" + hash) history.pushState({ pr: 1 }, "", "#" + hash);
+    route();
+  }
+  function openLink(hash) {
+    peeking = false; notice = null;
+    history.pushState({ pr: depth() + 1 }, "", "#" + hash);
+    route();
+  }
+  function showInstead(hash) {                     // swap what the open card shows, without a new history entry
+    history.replaceState({ pr: depth() }, "", "#" + hash);
     route();
   }
   function closeCard() {
-    if (history.state && history.state.pr) history.back();
+    var d = depth();
+    if (d > 0) { clearing = true; history.go(-d); }
     else { history.replaceState(null, "", location.pathname + location.search); route(); }
   }
   function route() {
@@ -579,35 +671,48 @@
     if (!h) {
       var hadCard = !card.hidden;
       closeCardSilently();
-      if (hadCard && opener && document.body.contains(opener)) opener.focus();
+      if (hadCard && opener && document.body.contains(opener)) opener.focus({ preventScroll: true });
       return;
     }
     render(h, false);
     pinned = true;
     document.body.classList.add("card-open");
     var t = document.getElementById("card-title");
-    if (t && !document.getElementById("compose-text")) t.focus({ preventScroll: layoutName !== "tall" });
+    if (t && !document.getElementById("compose-text")) t.focus({ preventScroll: true });
     if (layoutName === "tall") {
       card.scrollTop = 0;
       var sel = hits.querySelector(".selected");
-      if (sel) {                                   // keep the thing he tapped in view above the sheet
+      if (sel) {                                   // keep what he tapped in view above the sheet, never past the room's end
         var r = sel.getBoundingClientRect(), room = window.innerHeight - card.offsetHeight;
-        if (r.top < 8 || r.bottom > room - 8) window.scrollBy(0, r.top - Math.max(8, (room - r.height) / 2));
+        if (r.top < 8 || r.bottom > room - 4) {
+          var want = r.top - Math.max(8, (room - r.height) / 2);
+          var most = stage.getBoundingClientRect().bottom - room;
+          window.scrollBy(0, Math.max(-window.scrollY, Math.min(want, Math.max(0, most))));
+        }
       }
     }
   }
-  window.addEventListener("popstate", route);
-  window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", function () {
+    if (clearing) {
+      if (depth() > 0) { history.go(-depth()); return; }
+      clearing = false;
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    }
+    route();
+  });
+  window.addEventListener("hashchange", function () { if (!clearing) route(); });
 
   document.getElementById("card-close").addEventListener("click", function () { if (peeking) closeCardSilently(); else closeCard(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !card.hidden) { e.preventDefault(); if (peeking) closeCardSilently(); else closeCard(); }
   });
+  // a click on empty floor closes the card
+  hits.addEventListener("click", function (e) { if (e.target === hits && !card.hidden) { if (peeking) closeCardSilently(); else closeCard(); } });
 
   /* Pointing with a mouse shows the card without opening it; tapping or Enter opens it. */
   function hookPeek(elm, hashFn) {
     elm.addEventListener("pointerenter", function (e) {
-      if (e.pointerType !== "mouse" || pinned) return;
+      if (e.pointerType !== "mouse" || pinned || suppressPeek) return;
       var h = hashFn(); if (!h) return;
       clearTimeout(peekTimer); peeking = true; render(h, true);
     });
@@ -624,19 +729,11 @@
   card.addEventListener("click", function () { if (peeking) { peeking = false; pinned = true; card.classList.remove("peek"); } }, true);
 
   /* ======================= Answering ======================= */
-  var toastEl = document.getElementById("toast"), toastTimer = null;
-  function toast(text, undo) {
-    toastEl.innerHTML = "";
-    toastEl.appendChild(el("span", null, text));
-    if (undo) toastEl.appendChild(btn("Undo", function () { undo(); toastEl.hidden = true; }, "ghost"));
-    toastEl.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 9000);
-  }
-
+  // Every answer changes the room at once and leaves the task somewhere he can see it.
   function answer(nid, opt, fromCompose) {
     var before = clone(S);
-    var msg = "Answered.";
+    var selEl = hits.querySelector(".selected"), selKey = selEl ? selEl.dataset.key : "";
+    var msg = "Answered.", show = null;
     var nowIso = B.now;
     if (nid === "N-1") {
       S.agent["004"] = { state: "working", now: "Researching " + (opt === "Research both" ? "both Orrins" : opt) + ".", since: nowIso };
@@ -645,25 +742,38 @@
       S.agent.vesper = { state: "working", now: "Sending the reply to Ines Marchetti: " + opt + ".", since: nowIso };
       S.task["T-0412"] = "working"; msg = "Vesper is sending the reply.";
     } else if (nid === "N-3") {
-      if (opt === "Try again") { S.task["T-0409"] = "queued"; S.parcels.push("T-0409"); msg = "Back on the shelf for a worker."; }
-      else if (opt === "Give it to Vesper") { S.task["T-0409"] = "queued"; msg = "Given to Vesper."; }
+      if (opt === "Try again") { S.task["T-0409"] = "queued"; S.parcels.push("T-0409"); msg = "On the shelf for a worker."; }
+      else if (opt === "Give it to Vesper") { S.task["T-0409"] = "queued"; S.owner["T-0409"] = "vesper"; S.next.vesper = "T-0409"; msg = "On Vesper's desk, next."; }
       else { S.task["T-0409"] = "dropped"; msg = "Dropped."; }
     } else if (nid === "N-4") {
-      S.task["T-0414"] = opt === "Send it back to 003" ? "queued" : "done"; msg = opt === "Send it back to 003" ? "Sent back to 003." : "Sent to the research notebook.";
+      if (opt === "Send it back to 003") { S.task["T-0414"] = "queued"; S.owner["T-0414"] = "003"; S.next["003"] = "T-0414"; msg = "On 003's desk, next."; }
+      else { S.task["T-0414"] = "done"; msg = "Sent to the research notebook."; }
     } else if (nid === "N-5") {
-      if (opt === "Confirm") { S.watch["W-04"] = "ok"; S.task["T-0423"] = "done"; msg = "Watch W-04 started."; }
+      if (opt === "Confirm") { S.watch["W-04"] = "ok"; S.task["T-0423"] = "started"; msg = "Watch W-04 started."; }
       else { S.watch["W-04"] = "discarded"; S.task["T-0423"] = "dropped"; msg = "Discarded."; }
+      if (fromCompose) show = "watch=W-04";
     }
     S.needs = S.needs.filter(function (x) { return x !== nid; });
-    var wasHash = location.hash.slice(1);
-    rebuildIfOrderChanged(before);
+    rebuildIfOrderChanged();
     refresh();
-    if (fromCompose) closeCard();
-    else if (!card.hidden) render(wasHash || "needs", peeking);
-    toast(msg, function () {
-      S = before; rebuildIfOrderChanged(null); refresh();
-      if (!card.hidden && location.hash) render(location.hash.slice(1), false);
-    });
+    var undo = function () {
+      S = before; rebuildIfOrderChanged(); refresh();
+      if (!card.hidden && location.hash.length > 1) render(decodeURIComponent(location.hash.slice(1)), false);
+    };
+    if (!card.hidden) {
+      notice = { text: msg, undo: undo };
+      if (peeking) { peeking = false; pinned = true; }
+      if (show) showInstead(show);
+      else if (location.hash.length > 1) render(decodeURIComponent(location.hash.slice(1)), false);
+      else {                                   // answered from a hover card: open it properly, keeping the notice
+        history.pushState({ pr: 1 }, "", "#" + keyHash(selKey));
+        route();
+      }
+    }
+  }
+  function keyHash(key) {
+    var m = /^agent:(.+)$/.exec(key || ""); if (m) return "agent=" + m[1];
+    return "needs";
   }
   function rebuildIfOrderChanged() {
     // keyboard order puts waiting agents first; rebuild so it follows the room

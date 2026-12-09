@@ -19,7 +19,6 @@ main { padding: 0; }
 
 .stage { position: relative; margin: 0 auto; }
 body[data-layout="tall"] .stage { margin: 0 auto 24px; }
-body[data-layout="tall"].card-open main { padding-bottom: 60vh; }
 #room { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 .hits { position: absolute; inset: 0; }
 
@@ -81,6 +80,14 @@ body[data-layout="tall"].card-open main { padding-bottom: 60vh; }
 .pbtn:active { transform: translateY(2px); }
 .pbtn.ghost { background: var(--creamS); color: var(--ink); }
 .pbtn.ghost:hover { background: #e8d6b4; }
+.pbtn.small { min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.pbtn.x { min-width: 32px; padding: 4px 8px; font: 16px/1 var(--pixel); }
+.notice {
+  display: flex; align-items: center; gap: 8px; margin: -4px 36px 10px 0; padding: 6px 6px 6px 10px;
+  background: var(--ink); color: var(--cream); font-weight: 600; font-size: 14px;
+}
+.notice span { flex: 1; }
+.card-next { margin: -4px 0 10px; font-size: 13.5px; padding-left: 10px; border-left: 3px solid var(--red); }
 
 .needs { list-style: none; margin: 6px 0 0; padding: 0; }
 .need { padding: 10px 0; border-top: 3px dotted var(--creamS); }
@@ -95,15 +102,21 @@ body[data-layout="tall"].card-open main { padding-bottom: 60vh; }
 .pbtn.row:hover { background: #efdfc2; }
 .row-meta { font-size: 12px; color: #5a4650; white-space: nowrap; }
 
-.timeline { list-style: none; margin: 10px 0; padding: 0 0 0 4px; }
-.timeline li { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 8px; padding: 0 0 8px 16px; font-size: 13.5px; }
-.timeline li::before { content: ""; position: absolute; left: 0; top: 5px; width: 8px; height: 8px; background: var(--ink); }
-.timeline li::after { content: ""; position: absolute; left: 3px; top: 14px; bottom: -4px; width: 2px; background: var(--creamS); }
+.timeline { list-style: none; margin: 10px 0; padding: 0; }
+.timeline li { position: relative; padding: 0 0 2px 20px; }
+.timeline li::before { content: ""; position: absolute; left: 0; top: 7px; width: 9px; height: 9px; background: var(--ink); }
+.timeline li::after { content: ""; position: absolute; left: 4px; top: 16px; bottom: -6px; width: 2px; background: var(--creamS); }
 .timeline li:last-child::after { display: none; }
 .timeline li.bad::before { background: var(--red); }
 .timeline li.last::before { background: #5e9346; }
-.tl-time { font: 12px/1.6 var(--pixel); color: #5a4650; }
-
+.tl-step { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font: 14px/1.5 var(--read); color: var(--ink); }
+button.tl-step { cursor: pointer; }
+button.tl-step .tl-short { text-decoration: underline dotted #9b8790; text-underline-offset: 3px; }
+button.tl-step:hover .tl-short { text-decoration-color: var(--ink); }
+button.tl-step:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.tl-time { flex: 0 0 42px; font: 12px/1.6 var(--pixel); color: #5a4650; }
+.tl-more { margin: 0 0 6px 52px; font-size: 13px; color: #4a3942; }
+.quotes { margin-top: 6px; }
 .result { background: #fbf4e4; box-shadow: inset 0 0 0 2px var(--creamS); padding: 10px 12px; margin: 8px 0; font-size: 13.5px; }
 .result dl, .reading dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 0 0 8px; }
 .result dt, .reading dt { font: 12px/1.6 var(--pixel); color: #5a4650; }
@@ -124,12 +137,6 @@ body[data-layout="tall"].card-open main { padding-bottom: 60vh; }
 .draft-head, .draft-note { font-size: 12px; color: #5a4650; }
 .blank { display: inline-block; min-width: 72px; border-bottom: 2px solid var(--red); }
 
-.toast {
-  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20;
-  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px;
-  background: var(--ink); color: var(--cream); font-weight: 600; box-shadow: 4px 4px 0 0 #1f171c;
-}
-.toast .pbtn.ghost { min-height: 34px; }
 
 /* Phone: the card is a sheet from the bottom. */
 body[data-layout="tall"] .card {
@@ -137,8 +144,4 @@ body[data-layout="tall"] .card {
   max-height: 72vh; border-width: 4px 0 0; box-shadow: 0 -4px 0 0 var(--ink);
   clip-path: none; padding-bottom: 22px;
 }
-body[data-layout="tall"] .toast { bottom: auto; top: 12px; width: calc(100% - 24px); justify-content: space-between; }
-
-@media (prefers-reduced-motion: reduce) {
-  .pbtn:active { transform: none; }
-}
+body[data-layout="tall"] 

@@ -372,12 +372,13 @@
     digits(c, id, x + 3, y + 5, PAL.cream);
   }
 
-  function workerDesk(c, x, y) {                   // 46 wide
-    box(c, x, y, 46, 7, PAL.wood);
-    rect(c, x + 1, y + 1, 44, 1, PAL.floor);
-    box(c, x, y + 6, 46, 10, PAL.woodD);
-    rect(c, x + 2, y + 15, 3, 3, PAL.ink); rect(c, x + 41, y + 15, 3, 3, PAL.ink);
-    box(c, x + 31, y + 8, 12, 5, PAL.wood); rect(c, x + 36, y + 10, 2, 1, PAL.ink);
+  function workerDesk(c, x, y, w) {                // 46 wide, or narrower on the phone
+    w = w || 46;
+    box(c, x, y, w, 7, PAL.wood);
+    rect(c, x + 1, y + 1, w - 2, 1, PAL.floor);
+    box(c, x, y + 6, w, 10, PAL.woodD);
+    rect(c, x + 2, y + 15, 3, 3, PAL.ink); rect(c, x + w - 5, y + 15, 3, 3, PAL.ink);
+    box(c, x + w - 15, y + 8, 12, 5, PAL.wood); rect(c, x + w - 10, y + 10, 2, 1, PAL.ink);
   }
   function keyboard(c, x, y) {
     box(c, x, y, 14, 4, PAL.creamS);
@@ -397,37 +398,68 @@
   // state: working | asleep | waiting | offline ; t: frame counter, or -1 for the still pose
   var WDESK = { w: 48, h: 90 };
   var HOP = [0, -1, -3, -4, -3, -1, 0, 0];
+  /* A dust sheet thrown over a monitor nobody has used, 15 x 16 */
+  function dustSheet(c, x, y) {
+    var body = "occcscccccsccco";
+    blit(c, ["....ooooooo....", "..oohhhhhhhoo..", ".ohcccccccccco."]
+      .concat([body, body, body, body, body, body, body, body, body, body])
+      .concat(["ocscccsccccscco", ".oo.ooo.ooo.oo."]), x, y, { o: PAL.ink, c: PAL.creamS, h: PAL.cream, s: PAL.floorD });
+  }
+  function cobweb(c, x, y) {                       // a corner web: threads fanning from (x, y) down and right
+    var col = PAL.cream;
+    [[8, 0], [8, 5], [6, 8], [2, 9]].forEach(function (p) {
+      var steps = Math.max(Math.abs(p[0]), Math.abs(p[1]));
+      for (var i = 0; i <= steps; i++) px(c, x + Math.round(p[0] * i / steps), y + Math.round(p[1] * i / steps), col);
+    });
+    [[3, 0], [3, 2], [2, 3], [1, 3]].forEach(function (p) { px(c, x + p[0], y + p[1], col); });
+    [[6, 1], [6, 4], [5, 6], [2, 6]].forEach(function (p) { px(c, x + p[0], y + p[1], col); });
+  }
+  function slip(c, x, y) {                         // a queued job waiting on the desk: a small folded note
+    box(c, x, y, 8, 6, PAL.cream);
+    rect(c, x + 2, y + 2, 4, 1, PAL.creamS); rect(c, x + 2, y + 3, 3, 1, PAL.creamS);
+    px(c, x + 6, y + 1, PAL.red);
+  }
+
   function drawWorkerDesk(c, id, state, t, opt) {
     opt = opt || {};
     var still = t < 0, tt = still ? 0 : t, seed = parseInt(id, 10) || 0;
     var a = AGENTS[id], m = { o: PAL.ink, b: PAL.cream, j: a.color };
     if (!opt.noFloor) floor(c, WDESK.w, WDESK.h);
-    var DY = 30;
-    workerChair(c, 15, 8, id);
-    if (state === "working") drawWorker(c, id, 13, 9, { arms: "none", face: "down" });
-    workerDesk(c, 1, DY);
+    var N = !!opt.narrow, dx = N ? -2 : 0, DW = N ? 40 : 46, DXd = N ? 0 : 1, MX = N ? 0 : 2;
+    var DY = 30, off = state === "offline";
+    // the chair: pushed in under the desk when nobody has ever sat in it
+    workerChair(c, 15 + dx, off ? 16 : 8, id);
+    if (state === "working") drawWorker(c, id, 13 + dx, 9, { arms: "none", face: "down" });
+    workerDesk(c, DXd, DY, DW);
     var mmode = state === "working" ? "work" : state === "waiting" ? "ask" : state === "asleep" ? "sleep" : "off";
-    monitor(c, 2, 17, mmode, still ? -1 : tt, seed);
-    if (state === "offline") {
-      plate(c, 20, 26, id);
+    monitor(c, MX, 17, mmode, still ? -1 : tt, seed);
+    if (off) {
+      dustSheet(c, MX - 1, 15);
+      plate(c, N ? 17 : 22, 25, id);
+      cobweb(c, 15 + dx + 18, 16);
     } else {
-      keyboard(c, state === "asleep" ? 30 : 17, 32);
-      mug(c, 38, 27);
+      if (!(N && state === "asleep")) keyboard(c, state === "asleep" ? 30 : 17 + dx, 32);
+      mug(c, N ? 34 : 38, 27);
     }
+    if (opt.slip && !off) slip(c, N ? 2 : 4, 32);
     if (state === "working") {
       var k = still ? 0 : (tt + seed) % 2;          // one hand taps while the other rests
-      blit(c, ["oooo", "obbo", "oooo"], 17, 30 - (k === 0 ? 1 : 0), m);
-      blit(c, ["oooo", "obbo", "oooo"], 27, 30 - (k === 1 ? 1 : 0), m);
+      blit(c, ["oooo", "obbo", "oooo"], 17 + dx, 30 - (k === 0 ? 1 : 0), m);
+      blit(c, ["oooo", "obbo", "oooo"], 27 + dx, 30 - (k === 1 ? 1 : 0), m);
     }
     if (state === "asleep") {
       var br = still ? 0 : ((tt >> 3) % 2);        // slow breathing: the head rises a pixel
-      drawSlump(c, WBODY, 12, 24 - br, m, 11, 1);
-      prop(c, a, 13, 24 - br);
-      face(c, 12, 24 - br, 22, 4, "closed");
-      blit(c, ["oooooooo", "obbbbbbo", "oooooooo"], 6, 33, m);
-      blit(c, ["oooooooo", "obbbbbbo", "oooooooo"], 28, 33, m);
-      if (opt.dim) { c.fillStyle = "rgba(45,42,54,0.34)"; c.fillRect(15, 8, 18, 22); c.fillRect(2, 17, 13, 14); c.fillRect(1, 30, 46, 18); }
-      if (still) zStill(c, 34, 16); else zMarks(c, 34, 18, tt);
+      if (opt.dim) {                               // lights off: chair, screen and desk go dim
+        c.fillStyle = "rgba(45,42,54,0.36)";
+        c.fillRect(15 + dx, 8, 18, 22); c.fillRect(MX, 17, 13, 14); c.fillRect(DXd, 30, DW, 18);
+      }
+      drawSlump(c, WBODY, 12 + dx, 24 - br, m, 14, 1);
+      prop(c, a, 13 + dx, 24 - br);
+      face(c, 12 + dx, 24 - br, 22, 4, "closed");
+      blit(c, ["oooooooo", "obbbbbbo", "oooooooo"], 6 + dx, 33, m);
+      blit(c, ["oooooooo", "obbbbbbo", "oooooooo"], 28 + dx, 33, m);
+      if (opt.dim) { c.fillStyle = "rgba(45,42,54,0.16)"; c.fillRect(6 + dx, 19 - br, 30, 20); }
+      if (still) zStill(c, N ? 29 : 34, 16); else zMarks(c, N ? 29 : 34, 18, tt);
     }
     if (state === "waiting" && !opt.noStand) drawWaiter(c, id, 12, 66, t);
   }
@@ -456,10 +488,11 @@
     var m = { o: PAL.ink, b: PAL.cream, u: PAL.suit, s: PAL.creamS, c: PAL.cream };
     if (!opt.noFloor) floor(c, VDESK.w, VDESK.h);
     // rug, under everything
-    box(c, 2, 44, 68, 53, PAL.wine);
-    rect(c, 4, 46, 64, 1, PAL.creamS); rect(c, 4, 94, 64, 1, PAL.creamS);
-    rect(c, 4, 46, 1, 49, PAL.creamS); rect(c, 67, 46, 1, 49, PAL.creamS);
-    for (var ry = 56; ry < 93; ry += 6) for (var rx = 9; rx < 64; rx += 6) { px(c, rx + ((ry / 6) % 2 ? 3 : 0), ry, PAL.creamS); }
+    var RH = opt.rugH || 53, RW = opt.rugW || 68;
+    box(c, 2, 44, RW, RH, PAL.wine);
+    rect(c, 4, 46, RW - 4, 1, PAL.creamS); rect(c, 4, 44 + RH - 3, RW - 4, 1, PAL.creamS);
+    rect(c, 4, 46, 1, RH - 4, PAL.creamS); rect(c, RW - 1, 46, 1, RH - 4, PAL.creamS);
+    for (var ry = 56; ry < 40 + RH; ry += 6) for (var rx = 9; rx < RW - 4; rx += 6) { px(c, rx + ((ry / 6) % 2 ? 3 : 0), ry, PAL.creamS); }
     // tall chair
     blit(c, [
       "....oooooooooooooooooo....",
@@ -498,13 +531,16 @@
     }
     if (state === "asleep") {
       var br = still ? 0 : ((tt >> 3) % 2);
-      drawSlump(c, VBODY, 22, 24 - br, m, 11, 1);
+      if (opt.dim) { c.fillStyle = "rgba(45,42,54,0.36)"; c.fillRect(23, 0, 26, 31); c.fillRect(5, 18, 13, 14); c.fillRect(2, 31, 68, 20); }
+      drawSlump(c, VBODY, 22, 24 - br, m, 14, 1);
+      rect(c, 34, 36 - br, 2, 2, PAL.wine);
       face(c, 22, 24 - br, 26, 4, "closed");
       blit(c, ["oooooooooo", "ouuuuuubbo", "oooooooooo"], 14, 34, m);
       blit(c, ["oooooooooo", "obbuuuuuuo", "oooooooooo"], 46, 34, m);
-      if (opt.dim) { c.fillStyle = "rgba(45,42,54,0.34)"; c.fillRect(23, 0, 26, 31); c.fillRect(5, 18, 13, 14); c.fillRect(2, 31, 68, 20); }
+      if (opt.dim) { c.fillStyle = "rgba(45,42,54,0.16)"; c.fillRect(14, 19 - br, 42, 20); }
       if (still) zStill(c, 50, 16); else zMarks(c, 50, 18, tt);
     }
+    if (opt.slip) slip(c, 22, 33);
     if (state === "waiting" && !opt.noStand) drawWaiter(c, "vesper", 23, 69, t);
   }
 
@@ -588,7 +624,7 @@
     blit(c, ["ooo", "oo.", "o.."], x + w - 5, y + 16, { o: PAL.ink });
     for (var i = 0; i < n; i++) {
       var b = t >= 0 && ((t >> 2) + i) % 2 === 0 ? 1 : 0;
-      parcel(c, x + 2 + i * 15, y + 2 - b, "new");
+      parcel(c, x + 2 + i * 14, y + 2 - b, "new");
     }
   }
 
