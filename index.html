@@ -37,6 +37,7 @@
   .soon .name, .soon .idea { color: var(--soft); }
   .soon .name::after { content: none; }
   .wip { color: var(--mark); }
+  .score { color: var(--ink); font-variant-numeric: tabular-nums; }
   .idea { grid-column: 2; margin: .3rem 0 0; max-width: 34rem; }
   .kind { grid-column: 2; margin: .35rem 0 0; font-size: .875rem; color: var(--soft); }
   footer { margin-top: 3rem; font-size: .9375rem; color: var(--soft); max-width: 36rem; }
@@ -56,7 +57,7 @@
     <li><a href="quiet/index.html">
       <span class="n">01</span><span class="name">Quiet</span>
       <p class="idea">The calm dashboard. One column, one input, no cards: the least interface that still tells you everything.</p>
-      <p class="kind">You asked for this one</p>
+      <p class="kind">You asked for this one · <span class="score">Independent rating 7/10, fixes under way</span></p>
     </a></li>
     <li><a href="field-office/index.html">
       <span class="n">02</span><span class="name">Field office</span>
@@ -76,7 +77,7 @@
     <li><a href="timetable/index.html">
       <span class="n">05</span><span class="name">Timetable</span>
       <p class="idea">Everything on the board is a time, so the board is one printed timetable: what happened above the line, what happens next below it.</p>
-      <p class="kind">Our suggestion</p>
+      <p class="kind">Our suggestion · <span class="score">Independent rating 7/10, fixes under way</span></p>
     </a></li>
     <li><a href="briefing/index.html">
       <span class="n">06</span><span class="name">Briefing</span>
@@ -86,6 +87,7 @@
   </ol>
 
   <footer>
+    <p>Each demo is scored out of 10 by an independent rater that sees only the running demo and <a href="https://github.com/imraghavojha/agent-board-demos/blob/main/RATER.md">one page of instructions</a>. Its findings are fixed and a fresh rater scores it again.</p>
     <p>Static mock-ups. Every company, person, price and quotation is invented; the domains end in .example.</p>
     <p><a href="https://github.com/imraghavojha/agent-board-demos">Source and asset credits</a></p>
   </footer>
