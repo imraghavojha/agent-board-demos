@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headquarters · agent board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="hq" aria-label="Agent board headquarters, a cutaway building. Each agent and object is a button.">
+  <div id="stage">
+    <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The headquarters building"></svg>
+    <div id="hits"></div>
+  </div>
+</main>
+<div id="card" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="card-title" hidden>
+  <button type="button" class="close" aria-label="Close">×</button>
+  <div id="card-body"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="../shared/data.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

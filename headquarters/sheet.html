@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headquarters: character sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --wall: #cfd8d3; --floor: #e6d5b5; --ink: #2a2b30; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--wall); color: var(--ink); font: 500 13px/1.3 Barlow, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 14px 24px 4px; }
+  h1 { font: 700 18px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+  h2 { font: 700 13px 'Barlow Condensed', sans-serif; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px; opacity: .7; }
+  a { color: var(--ink); }
+  section { padding: 8px 24px 16px; }
+  .grid { display: grid; gap: 6px; align-items: end; }
+  .room { grid-template-columns: 74px repeat(8, minmax(0, 1fr)); }
+  .cell { background: var(--floor); border-radius: 6px; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 4px; }
+  .rowh { font: 700 12px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; align-self: center; opacity: .7; }
+  .colh { font: 700 14px 'Barlow Condensed', sans-serif; text-align: center; }
+  .cell.na { background: transparent; }
+  .big { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+  .cell svg { max-width: 100%; height: auto; }
+  .big .cell { min-height: 300px; position: relative; }
+  .big .cell span { position: absolute; left: 10px; top: 8px; font: 700 12px 'Barlow Condensed', sans-serif; opacity: .55; letter-spacing: .06em; text-transform: uppercase; }
+  svg { display: block; overflow: visible; }
+
+  /* life */
+  .hq-blink { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  .hq-breathe { animation: breathe 3.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.015, .985); } }
+  .hq-bounce { animation: bounce .9s ease-in-out infinite; }
+  @keyframes bounce { 50% { transform: translateY(-2.2px); } }
+  .hq-wave { animation: wave .9s ease-in-out infinite; transform-box: view-box; }
+  @keyframes wave { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+  .hq-tapL { animation: tap .34s steps(2) infinite; }
+  .hq-tapR { animation: tap .34s steps(2) infinite reverse; }
+  @keyframes tap { 0% { transform: translateY(0); } 100% { transform: translateY(-1.6px); } }
+  .hq-sway { animation: sway 2.4s ease-in-out infinite; }
+  @keyframes sway { 50% { transform: translateX(.6px); } }
+  .hq-scroll { animation: scroll 5s linear infinite; }
+  @keyframes scroll { to { transform: translateY(-22.8px); } }
+  .hq-caret { animation: caret 1s steps(2) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .hq-z { animation: z 3.6s ease-out infinite; opacity: 0; transform-box: fill-box; }
+  @keyframes z { 0% { opacity: 0; translate: 0 4px; } 25% { opacity: 1; } 100% { opacity: 0; translate: 6px -10px; } }
+  .hq-breathe-b { animation: bb 4.2s ease-in-out infinite; }
+  @keyframes bb { 50% { transform: translateY(-.9px); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+    .hq-z { opacity: .8; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Headquarters &middot; the agents</h1><a href="../index.html">All demos</a></header>
+
+<section>
+  <h2>At room size (1 unit = 1.6 px)</h2>
+  <div class="grid room" id="room"></div>
+</section>
+<section>
+  <h2>At 3x</h2>
+  <div id="big"></div>
+</section>
+
+<script src="../shared/data.js"></script>
+<script src="art.js"></script>
+<script>
+(function () {
+  var A = HQART, ids = ["vesper", "001", "002", "003", "004", "005", "006", "007"];
+  var NS = "http://www.w3.org/2000/svg";
+  var ROOM = 1.6; /* world units to px in the building at 1440 wide */
+  var wakes = { "002": [14, 35], "005": [14, 45] };
+
+  function scene(id, state) {
+    if (state === "stand") return A.standing(id);
+    if (state === "work") return A.floor(-6, -6, 40, 40, A.C.oak, 14) + A.desk(id);
+    if (state === "sleep") return A.floor(-16, -6, 56, 32, A.C.oak, 14) + A.bed(id, { wake: wakes[id] || [15, 0] });
+    if (state === "wait") return A.floor(-4, -4, 32, 44, A.C.oak, 14) + A.counter(id);
+    if (state === "empty-desk") return A.floor(-6, -6, 40, 40, A.C.oak, 14) + A.desk(id, { empty: true });
+    if (state === "empty-bed") return A.floor(-16, -6, 56, 32, A.C.oak, 14) + A.bed(id, { empty: true });
+  }
+  function svg(id, state, scale, label) {
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("role", "img"); s.setAttribute("aria-label", label);
+    s.innerHTML = '<g>' + scene(id, state) + "</g>";
+    return { el: s, scale: scale };
+  }
+  function fit(o) {
+    var b = o.el.firstChild.getBBox(), pad = 3;
+    o.el.setAttribute("viewBox", [b.x - pad, b.y - pad - 4, b.width + pad * 2, b.height + pad * 2 + 4].join(" "));
+    o.el.setAttribute("width", Math.round((b.width + pad * 2) * o.scale));
+    o.el.setAttribute("height", Math.round((b.height + pad * 2 + 4) * o.scale));
+  }
+  var names = { vesper: "Vesper" };
+  function nm(id) { return names[id] || id; }
+  var rows = [["stand", "Standing"], ["work", "Working"], ["sleep", "Asleep"], ["wait", "Waiting for him"]];
+  var words = { stand: "standing", work: "working at its desk", sleep: "asleep in bed", wait: "waving a slip at the counter",
+    "empty-desk": "not connected: empty desk", "empty-bed": "not connected: empty bed" };
+  function stateFor(id, r) {
+    if (id !== "007") return r;
+    if (r === "work") return "empty-desk";
+    if (r === "sleep") return "empty-bed";
+    return null;
+  }
+  var all = [];
+  var room = document.getElementById("room");
+  room.appendChild(document.createElement("div"));
+  ids.forEach(function (id) { var h = document.createElement("div"); h.className = "colh"; h.textContent = nm(id); room.appendChild(h); });
+  rows.forEach(function (r) {
+    var h = document.createElement("div"); h.className = "rowh"; h.textContent = r[1]; room.appendChild(h);
+    ids.forEach(function (id) {
+      var c = document.createElement("div"), st = stateFor(id, r[0]);
+      c.className = "cell" + (st ? "" : " na");
+      if (st) { var o = svg(id, st, ROOM, nm(id) + ", " + words[st]); c.appendChild(o.el); all.push(o); }
+      room.appendChild(c);
+    });
+  });
+  var big = document.getElementById("big");
+  ids.forEach(function (id) {
+    var g = document.createElement("div"); g.className = "grid big"; g.style.marginBottom = "6px";
+    rows.forEach(function (r) {
+      var c = document.createElement("div"), st = stateFor(id, r[0]);
+      c.className = "cell" + (st ? "" : " na");
+      if (st) {
+        var o = svg(id, st, ROOM * 3, nm(id) + ", " + words[st]); c.appendChild(o.el); all.push(o);
+        var t = document.createElement("span"); t.textContent = nm(id); c.appendChild(t);
+      }
+      g.appendChild(c);
+    });
+    big.appendChild(g);
+  });
+  all.forEach(fit);
+})();
+</script>
+</body>
+</html>
