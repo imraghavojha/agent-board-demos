@@ -1,0 +1,79 @@
+:root {
+  --ink: #1a1c1b; --wall: #1e4643; --deep: #122c2a; --cream: #f6eedb; --paper: #fbf6ea; --red: #c83a1e; --redlt: #e0482a;
+  --lamp: #f4c542; --muted: #5a5f55; --line: #d9cfb8;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--deep); color: var(--ink); }
+body { overflow-x: hidden; }
+#stage { position: relative; margin: 0 auto; }
+#stage svg, #dock svg { display: block; width: 100%; height: auto; }
+#dock > svg { pointer-events: none; }
+.spot { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; border-radius: 12px; }
+.spot:hover { background: rgba(246, 238, 219, .06); }
+.spot:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+a.spot { display: block; }
+
+/* laptop: the whole room fits the window */
+body.wide { height: 100vh; overflow: hidden; display: grid; place-items: center; }
+body.wide #stage { width: min(100vw, calc(100vh * 1.6)); }
+/* phone: a tall section, with the in-tray and the hatch fixed at the bottom */
+body.tall #stage { width: 100%; padding-bottom: 46vw; }
+#dock { display: none; }
+body.tall #dock { display: block; position: fixed; width: 100%; left: 0; right: 0; bottom: 0; z-index: 5; box-shadow: 0 -6px 0 rgba(0,0,0,.18); }
+
+/* cards: short, on paper */
+#card { position: fixed; z-index: 10; width: 380px; max-width: calc(100vw - 24px); max-height: calc(100vh - 40px); overflow: auto;
+  background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 6px 6px 0 rgba(0,0,0,.35);
+  padding: 16px 18px 16px; font-size: 15px; line-height: 1.4; }
+#card.peek { pointer-events: none; }
+body.tall #card { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: 100%; max-width: none; max-height: 78vh;
+  border-radius: 16px 16px 0 0; border-width: 2.5px 0 0; box-shadow: 0 -8px 0 rgba(0,0,0,.25); padding-bottom: 28px; }
+#card h2 { font: 700 22px/1.1 "Barlow Condensed", sans-serif; letter-spacing: .03em; margin: 0 26px 6px 0; }
+#card h3 { font: 700 15px/1.2 "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 6px; color: var(--muted); }
+#card p { margin: 0 0 8px; }
+#card .when { color: var(--muted); font-size: 14px; }
+#card .warn { color: var(--red); font-weight: 600; }
+#card .x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border: 0; background: none; font: 400 26px/1 "Barlow", sans-serif; cursor: pointer; border-radius: 6px; color: var(--ink); }
+#card .x:focus-visible, #card button:focus-visible, #card a:focus-visible, #card textarea:focus-visible { outline: 3px solid #1d6f66; outline-offset: 2px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.btn { font: 600 15px/1 "Barlow", sans-serif; padding: 9px 12px; min-height: 40px; border: 2px solid var(--ink); border-radius: 8px; background: var(--cream); color: var(--ink); cursor: pointer; }
+.btn.go { background: var(--ink); color: var(--paper); }
+.btn.red { background: var(--red); border-color: var(--ink); color: #fff; }
+.btn:hover { filter: brightness(.95); }
+.item { border-top: 1.5px solid var(--line); padding: 10px 0 4px; }
+.item:first-of-type { border-top: 0; }
+.item .q { font-weight: 600; }
+.item .from { color: var(--muted); font-size: 13px; }
+.item .more { border: 0; background: none; padding: 0; color: #1d6f66; font: 600 13px "Barlow", sans-serif; cursor: pointer; text-decoration: underline; }
+.item .body { font-size: 14px; margin: 6px 0 0; }
+.rows { margin: 6px 0; display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; font-size: 14px; }
+.rows dt { color: var(--muted); }
+.rows dd { margin: 0; overflow-wrap: anywhere; }
+.rows .bad { color: var(--red); font-weight: 600; }
+textarea { width: 100%; min-height: 84px; font: 16px/1.35 "Barlow", sans-serif; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; resize: vertical; }
+.note { font-size: 13px; color: var(--muted); font-style: italic; }
+.tl { list-style: none; margin: 8px 0 4px; padding: 0 0 0 16px; border-left: 3px solid var(--ink); }
+.tl li { position: relative; margin: 0 0 9px; font-size: 14px; }
+.tl li::before { content: ""; position: absolute; left: -23px; top: 3px; width: 11px; height: 11px; border-radius: 50%; background: var(--paper); border: 2.5px solid var(--ink); }
+.tl li.bad::before { background: var(--redlt); }
+.tl li.good::before { background: #2e9b55; }
+.tl b { font-weight: 600; }
+.tl time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+blockquote { margin: 4px 0 2px; padding-left: 10px; border-left: 3px solid var(--line); font-style: italic; font-size: 14px; }
+.src { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.list button.row { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 8px 4px; border: 0; border-top: 1.5px solid var(--line); background: none; font: 15px "Barlow", sans-serif; cursor: pointer; color: var(--ink); }
+.list button.row:hover { background: #f1e8d3; }
+.list .st { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.list .st.bad { color: var(--red); }
+.draft { background: #fff; border: 1.5px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+.draft p { margin: 0 0 6px; }
+.blank { display: inline-block; min-width: 90px; border-bottom: 2px solid var(--red); }
+
+#toast { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); bottom: 22px; background: var(--ink); color: var(--paper); border-radius: 10px;
+  padding: 10px 10px 10px 16px; display: flex; gap: 14px; align-items: center; font-size: 15px; box-shadow: 4px 4px 0 rgba(0,0,0,.3); }
+body.tall #toast { bottom: calc(46vw + 12px); }
+#toast .btn { min-height: 34px; padding: 6px 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg .count { font-family: "Barlow Condensed", sans-serif; font-weight: 700; }
+[hidden] { display: none !important; }
