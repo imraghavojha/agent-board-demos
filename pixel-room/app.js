@@ -560,7 +560,7 @@
     var row = el("div", "card-actions");
     row.appendChild(btn("Confirm", function () {
       if (S.needs.indexOf("N-5") >= 0) answer("N-5", "Confirm", true);
-      else { showInstead("watch=W-04"); notice = { text: "Already confirmed.", undo: null }; render("watch=W-04", false); }
+      else { showInstead("watch=W-04"); notice = { text: S.watch["W-04"] === "discarded" ? "You discarded this job. Undo that to start it." : "Already confirmed.", undo: null }; render("watch=W-04", false); }
     }));
     row.appendChild(btn("Cancel", function () { closeCard(); }, "ghost"));
     holder.appendChild(row);
