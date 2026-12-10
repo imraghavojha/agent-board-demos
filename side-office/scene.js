@@ -269,44 +269,41 @@
 
   /* ---------- Phone: a tall section through the floors; all eight agents sit above the bottom strip ---------- */
   function tall(S) {
-    var W = 390, K = 0.78, KV = 0.74, BW = 150 * K, FH = 160, top = 84, s = "", spots = [];
-    var H = top + 4 * FH + 10;
+    /* 390 wide and 676 tall: exactly the screen above the 168-unit bottom strip, so nothing scrolls or hides. */
+    var W = 390, H = 676, K = 0.78, KV = 0.74, BW = 150 * K, top = 100, FH = (H - top) / 3, s = "", spots = [];
     s += rect(0, 0, W, H, C.wall) + rect(0, 0, W, 8, C.skirting);
-    // the wall strip: the clock and the four watches
-    s += g(44, 46, 1, clock(30));
+    // the wall strip: the clock, the four watches and the pigeonholes
+    s += g(42, 52, 1, clock(30));
     S.watches.forEach(function (w, i) {
-      var x = 92 + i * 54, y = 6;
+      var x = 84 + i * 50, y = 10;
       s += g(x, y, 0.52, signalBox(w));
-      spots.push({ id: w.id, kind: "watch", x: x, y: y, w: 47, h: 76 });
+      spots.push({ id: w.id, kind: "watch", x: x, y: y, w: 47, h: 80 });
     });
-    function oyOf(f) { return top + f * FH + 22; }
-    for (var f = 0; f < 4; f++) { var oy = oyOf(f); s += level(0, W, oy, K, oy + 170 * K) + platform(0, W, oy + 170 * K, 6); }
+    var queued = S.tasks.filter(function (t) { return t.state === "queued"; });
+    var ph = pigeonholes(2, 2, 46, 42, 0, queued), px = 286, py = 6;
+    s += g(px, py, 1, ph.svg);
+    queued.forEach(function (t, i) { var c = ph.cells[i]; spots.push({ id: t.id, kind: "task", x: px + c.x, y: py + c.y, w: c.w, h: c.h }); });
+    function oyOf(f) { return top + (f + 1) * FH - 6 - 170 * K; }
+    for (var f = 0; f < 3; f++) { var oy = oyOf(f); s += level(0, W, oy, K, oy + 170 * K) + platform(0, W, oy + 170 * K, 6); }
     // floor 0: Vesper's compact office, 001, 002
     var oy0 = oyOf(0), yF0 = oy0 + 152 * K, oyV = yF0 - 152 * KV;
-    s += office(3, top + 4, 148, oy0 + 170 * K - top - 4, "none");
+    s += office(3, oy0 - 20, 148, 170 * K + 20, "none");
     s += g(2, oyV, KV, A.bay("vesper", agentState(S, "vesper"), false));
-    spots.push({ id: "vesper", kind: "agent", x: 4, y: oyV - 14, w: 146, h: 140 });
+    spots.push({ id: "vesper", kind: "agent", x: 4, y: oyV - 24, w: 146, h: 150 });
     var rows = [[["001", 155], ["002", 272]], [["003", 0], ["004", BW], ["005", 2 * BW]], [["006", 0], ["007", BW]]];
     rows.forEach(function (row, r) {
       var oy = oyOf(r);
       row.forEach(function (it) {
         s += g(it[1], oy, K, A.bay(it[0], agentState(S, it[0]), false));
-        spots.push({ id: it[0], kind: "agent", x: it[1] + 3, y: oy - 16, w: BW - 6, h: 148 });
+        spots.push({ id: it[0], kind: "agent", x: it[1] + 3, y: oy - 26, w: BW - 6, h: Math.min(158, H - 40 - (oy - 26)) });
       });
     });
-    // floor 2, right: pigeonholes and the cabinet
+    // floor 2, right: the door out and the cabinet
     var oy2 = oyOf(2), yF2 = oy2 + 152 * K;
-    var queued = S.tasks.filter(function (t) { return t.state === "queued"; });
-    var ph = pigeonholes(2, 2, 46, 40, 14, queued);
-    var px = 240, py = yF2 - ph.h;
-    s += g(px, py, 1, ph.svg);
-    queued.forEach(function (t, i) { var c = ph.cells[i]; spots.push({ id: t.id, kind: "task", x: px + c.x, y: py + c.y, w: c.w, h: c.h }); });
-    s += g(342, yF2 - 180 * 0.44, 0.44, cabinet());
-    spots.push({ id: "cabinet", kind: "cabinet", x: 340, y: yF2 - 84, w: 50, h: 84 });
-    // floor 3, below the fold: the door out
-    var oy3 = oyOf(3), yF3 = oy3 + 152 * K;
-    s += g(20, yF3 - 300 * 0.42, 0.42, door()) + g(110, yF3 - 80, 0.8, plant());
-    spots.push({ id: "door", kind: "door", x: 14, y: yF3 - 130, w: 84, h: 130 });
+    s += g(246, yF2 - 300 * 0.4, 0.4, door());
+    spots.push({ id: "door", kind: "door", x: 240, y: yF2 - 124, w: 76, h: Math.min(124, H - 40 - (yF2 - 124)) });
+    s += g(326, yF2 - 180 * 0.5, 0.5, cabinet());
+    spots.push({ id: "cabinet", kind: "cabinet", x: 322, y: yF2 - 96, w: 64, h: Math.min(96, H - 40 - (yF2 - 96)) });
     return { w: W, h: H, svg: s, spots: spots };
   }
 

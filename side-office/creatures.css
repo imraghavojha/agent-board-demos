@@ -1,47 +1,52 @@
-/* Side office: character motion. All of it stops under prefers-reduced-motion (and .still on the sheet);
-   the poses alone still tell the states apart. */
+/* Side office: character motion. Only what tells him something moves: typing and scrolling screens (working),
+   drifting z's and slow breathing (asleep), waving in bursts with rests (waiting for him), the late watch's bell
+   ringing in bursts, and the give-work bell's occasional wobble. All of it stops under prefers-reduced-motion
+   (and .still on the sheet); the poses alone still tell the states apart. */
 svg .num, svg .plate { font-family: "Barlow Condensed", sans-serif; font-weight: 700; }
-svg .breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
 svg .sleepy { transform-box: fill-box; transform-origin: 30% 100%; animation: sleepy 4.2s ease-in-out infinite; }
-svg .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5.5s infinite; }
+svg .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 7s infinite; }
 svg .tap-a { animation: tapA .32s steps(2) infinite; }
 svg .tap-b { animation: tapB .32s steps(2) infinite; }
 svg .scroll { animation: scroll 3.6s steps(12) infinite; }
-svg .cursor, svg .pulse { animation: cur 1s steps(2) infinite; }
-svg .bounce { transform-box: fill-box; transform-origin: 50% 100%; animation: bounce .8s ease-in-out infinite; }
-svg .land { animation: land .8s ease-in-out infinite; }
-svg .wave { transform-box: fill-box; transform-origin: 50% 100%; animation: wave .4s ease-in-out infinite alternate; }
-svg .flick, svg .whoosh { animation: cur .5s steps(2) infinite; }
-svg .glow { animation: glow 4s ease-in-out infinite; }
+svg .cursor { animation: cur 1s steps(2) infinite; }
+svg .bounce { transform-box: fill-box; transform-origin: 50% 100%; animation: bounce 4.4s ease-in-out infinite; }
+svg .land { animation: burstOn 4.4s linear infinite; }
+svg .wave { transform-box: fill-box; transform-origin: 50% 100%; animation: wave 4.4s ease-in-out infinite; }
+svg .flick, svg .whoosh { animation: flash 4.4s linear infinite; }
+svg .later .bounce, svg .later .land, svg .later .wave, svg .later .flick, svg .later .whoosh { animation-delay: -2.2s; }
 svg .z { opacity: 0; transform-box: fill-box; animation: zz 3.6s linear infinite; }
 svg .z2 { animation-delay: 1.2s; } svg .z3 { animation-delay: 2.4s; }
-svg .ring { transform-box: fill-box; transform-origin: 50% 0%; animation: ring .16s linear infinite alternate; }
-svg .alarm { animation: cur .6s steps(2) infinite; }
-svg .flag { transform-box: fill-box; transform-origin: 0% 50%; animation: flag 1.6s ease-in-out infinite alternate; }
-svg .shine { animation: shine 3.5s ease-in-out infinite; }
-svg .wobble { transform-box: fill-box; transform-origin: 50% 100%; animation: wobble 6s ease-in-out infinite; }
+svg .ring { transform-box: fill-box; transform-origin: 50% 0%; animation: ring 3.2s linear infinite; }
+svg .alarm { animation: alarm 3.2s linear infinite; }
+svg .wobble { transform-box: fill-box; transform-origin: 50% 100%; animation: wobble 7s ease-in-out infinite; }
 
-@keyframes breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
 @keyframes sleepy { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .96); } }
-@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 @keyframes tapA { 0% { transform: translate(0, 0); } 100% { transform: translate(0, 2.4px); } }
 @keyframes tapB { 0% { transform: translate(0, 2.4px); } 100% { transform: translate(0, 0); } }
 @keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-48px); } }
 @keyframes cur { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes bounce { 0%,100% { transform: translateY(0) scale(1.04, .95); } 12% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-13px) scale(.98, 1.03); } 88% { transform: translateY(0) scale(1, 1); } }
-@keyframes land { 0%,8%,92%,100% { opacity: 1; } 25%,75% { opacity: 0; } }
-@keyframes wave { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
-@keyframes glow { 0%,100% { opacity: .22; } 50% { opacity: .28; } }
+/* three hops, then a rest */
+@keyframes bounce {
+  0% { transform: translateY(0) scale(1.04, .95); } 6% { transform: translateY(-13px) scale(.98, 1.03); }
+  12% { transform: translateY(0) scale(1.04, .95); } 18% { transform: translateY(-13px) scale(.98, 1.03); }
+  24% { transform: translateY(0) scale(1.04, .95); } 30% { transform: translateY(-13px) scale(.98, 1.03); }
+  36% { transform: translateY(0) scale(1.04, .95); } 40%, 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes wave {
+  0% { transform: rotate(-6deg); } 6% { transform: rotate(6deg); } 12% { transform: rotate(-6deg); } 18% { transform: rotate(6deg); }
+  24% { transform: rotate(-6deg); } 30% { transform: rotate(6deg); } 36% { transform: rotate(-3deg); } 40%, 100% { transform: rotate(0); } }
+@keyframes burstOn { 0%, 38% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@keyframes flash { 0%, 5%, 12%, 17%, 24%, 29% { opacity: 1; } 6%, 11%, 18%, 23%, 30%, 35% { opacity: .15; } 38%, 100% { opacity: 0; } }
+@keyframes ring {
+  0% { transform: rotate(-14deg); } 4% { transform: rotate(14deg); } 8% { transform: rotate(-14deg); } 12% { transform: rotate(14deg); }
+  16% { transform: rotate(-14deg); } 20% { transform: rotate(14deg); } 24% { transform: rotate(-8deg); } 28%, 100% { transform: rotate(0); } }
+@keyframes alarm { 0%, 6%, 14%, 22% { opacity: 1; } 3%, 10%, 18% { opacity: .2; } 28%, 100% { opacity: .8; } }
 @keyframes zz { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 75% { opacity: .9; } 100% { opacity: 0; transform: translate(16px, -30px) scale(1); } }
-@keyframes ring { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
-@keyframes flag { from { transform: skewY(-3deg); } to { transform: skewY(3deg); } }
-@keyframes wobble { 0%,10%,100% { transform: rotate(0); } 2% { transform: rotate(-12deg); } 4% { transform: rotate(10deg); } 6% { transform: rotate(-7deg); } 8% { transform: rotate(4deg); } }
-@keyframes shine { 0%,100% { opacity: 0; } 50% { opacity: .9; } }
+@keyframes wobble { 0%, 10%, 100% { transform: rotate(0); } 2% { transform: rotate(-12deg); } 4% { transform: rotate(10deg); } 6% { transform: rotate(-7deg); } 8% { transform: rotate(4deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   svg * { animation: none !important; }
   svg .z { opacity: 1; } svg .z2 { transform: translate(8px, -15px); } svg .z3 { transform: translate(16px, -30px); }
-  svg .shine { opacity: .7; }
 }
 .still svg * { animation: none !important; }
 .still svg .z { opacity: 1; } .still svg .z2 { transform: translate(8px, -15px); } .still svg .z3 { transform: translate(16px, -30px); }

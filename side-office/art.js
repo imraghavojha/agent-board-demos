@@ -176,7 +176,7 @@
     } else if (pose === "call") {
       var sl = who === "vesper" ? C.suit : C.body;
       var land = '<path class="land" d="M-30,14 l-9,0 M30,14 l9,0 M-24,19 l-6,3 M24,19 l6,3" ' + INK + ' stroke-width="2.4" stroke-linecap="round"/>';
-      s += land + '<g class="bounce">';
+      s += '<g class="caller' + (who === "vesper" ? " later" : "") + '">' + land + '<g class="bounce">';
       s += '<path d="M-10,0 L-10,9 M10,0 L10,9" ' + INK + ' stroke-width="12" stroke-linecap="round"/><path d="M-10,0 L-10,9 M10,0 L10,9" stroke="' + C.body + '" stroke-width="7.4" stroke-linecap="round"/>';
       s += '<path class="whoosh" d="M-48,-50 q-7,14 0,28 M-56,-44 q-5,9 0,17 M48,-50 q7,14 0,28 M56,-44 q5,9 0,17" fill="none" stroke="' + C.cream + '" stroke-width="2.6" stroke-linecap="round"/>';
       s += '<g class="wave">' + limb(-33, -50, -30, -74, 11, sl) + limb(33, -50, 30, -74, 11, sl) +
@@ -185,7 +185,7 @@
       s += '<g transform="translate(0,-8)">' + core(who, "front", "call") + '</g>';
       s += '<g class="wave"><circle cx="-30" cy="-75" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/><circle cx="30" cy="-75" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/>' +
         '<path class="flick" d="M-42,-110 l-6,-7 M0,-114 l0,-9 M42,-110 l6,-7 M-48,-90 l-9,0 M48,-90 l9,0" stroke="' + C.red + '" stroke-width="3.2" stroke-linecap="round"/></g>';
-      s += '</g>';
+      s += '</g></g>';
     } else {
       s += '<g class="breathe">' + core(who, "front", "") + arm(who, -33, -18, -39, -8) + arm(who, 33, -18, 39, -8) + '</g>';
     }

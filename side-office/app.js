@@ -75,9 +75,12 @@
   var card = document.getElementById("card"), anchor = null, peeking = false;
 
   function show(html, from, peek) {
+    var keep = card.querySelector("#toast");
     card.innerHTML = (peek ? "" : '<button type="button" class="x" aria-label="Close">×</button>') + html;
     card.hidden = false;
     card.classList.toggle("peek", !!peek);
+    scrim.hidden = !(layout === "tall" && !peek);
+    if (keep) placeToast(keep);
     peeking = !!peek;
     anchor = from || anchor;
     position();
@@ -104,7 +107,11 @@
     }
     card.style.left = x + "px"; card.style.top = y + "px";
   }
-  function hide() { card.hidden = true; card.innerHTML = ""; peeking = false; }
+  function hide() {
+    var t = card.querySelector("#toast");
+    card.hidden = true; card.innerHTML = ""; peeking = false; taskShown = null; scrim.hidden = true;
+    if (t) placeToast(t);
+  }
 
   /* ---------- Card contents ---------- */
   function ago(iso) { return iso ? B.clock(iso) + ", " + B.ago(iso) : ""; }
@@ -155,24 +162,25 @@
     if (w.health === "gone") return '<h2>' + esc(w.name) + '</h2><p>Discarded. The box is taken down.</p><div class="acts"><button type="button" class="btn" data-open="task=T-0423">Open the job</button></div>';
     if (w.health === "late") h += '<p class="warn">' + esc(w.warning) + '</p>';
     else if (w.health === "paused") h += '<p class="when">' + esc(w.lastFound) + '</p>';
+    else if (!w.lastRun) h += '<p class="when">Not run yet. First run at ' + esc(B.clock(w.nextRun)) + '.</p>';
     else h += '<p class="when">Last ran ' + esc(ago(w.lastRun)) + '. ' + esc(w.lastFound) + '</p>';
     if (w.health === "paused" && need("N-5")) h += '<div class="acts"><button type="button" class="btn go" data-answer="N-5" data-opt="Confirm">Confirm and start</button></div>';
-    else if (w.health === "ok" && w.nextRun) h += '<p class="when">Next run ' + esc(B.day(w.nextRun)) + ' at ' + esc(B.clock(w.nextRun)) + '.</p>';
+    else if (w.health === "ok" && w.nextRun && w.lastRun) h += '<p class="when">Next run ' + esc(B.day(w.nextRun)) + ' at ' + esc(B.clock(w.nextRun)) + '.</p>';
     if (w.id === "W-04" && task("T-0423")) h += '<div class="acts"><button type="button" class="btn" data-open="task=T-0423">Open the job</button></div>';
     return h;
   }
 
-  var composeText = null, composeRead = false;
+  var composeText = null, composeRead = false, composeMore = false, composeNudge = false;
   function composeCard() {
     var typed = composeText == null ? "" : composeText;
     var h = '<h2>Give work</h2><label class="sr" for="cw">What needs doing?</label><textarea id="cw" placeholder="' + esc(B.compose.placeholder) + '">' + esc(typed) + '</textarea>';
-    if (!composeRead) return h + '<div class="acts"><button type="button" class="btn go" data-read>Send down the tube</button></div>';
+    if (!composeRead) return h + (composeNudge ? '<p class="nudge" role="alert">Write one sentence first.</p>' : "") + '<div class="acts"><button type="button" class="btn go" data-read>Send down the tube</button></div>';
     var u = B.compose.understood;
     if (typed.trim() !== B.compose.typed) h += '<p class="note">This mock-up always shows the same reading.</p>';
-    h += '<h3>The board read it as</h3><dl class="rows"><dt>' + esc(u.type) + '</dt><dd>' + esc(u.name) + '</dd><dt>Looks at</dt><dd>' + esc(u.watches) + '</dd><dt>Every</dt><dd>' + esc(u.every) + '</dd>' +
-      '<dt>Looking for</dt><dd>' + esc(u.lookingFor) + '</dd><dt>Who</dt><dd>' + esc(u.whoCanTakeIt) + '</dd><dt>Then</dt><dd>' + esc(u.delivery) + '</dd></dl>' +
-      '<p class="note">' + esc(u.unsure) + '</p>';
-    h += '<div class="acts"><button type="button" class="btn go" data-confirm-job>Confirm</button><button type="button" class="btn" data-cancel-job>Cancel</button></div>';
+    h += '<h3>The board read it as</h3><dl class="rows"><dt>What</dt><dd>' + esc(u.type) + ': ' + esc(u.name) + '</dd><dt>Where</dt><dd>' + esc(u.watches) + '</dd><dt>How often</dt><dd>' + esc(u.every) + '</dd><dt>Who</dt><dd>' + esc(u.whoCanTakeIt) + '</dd>';
+    if (composeMore) h += '<dt>Looking for</dt><dd>' + esc(u.lookingFor) + '</dd><dt>Steps</dt><dd>' + esc(u.instructions) + '</dd><dt>Result</dt><dd>' + esc(u.resultFields.join(", ")) + '</dd><dt>Then</dt><dd>' + esc(u.delivery) + '</dd>';
+    h += '</dl><p class="doubt">' + esc(u.unsure) + '</p>';
+    h += '<div class="acts"><button type="button" class="btn go" data-confirm-job>Confirm</button><button type="button" class="btn" data-cancel-job>Cancel</button><button type="button" class="btn link" data-compose-more aria-expanded="' + composeMore + '">' + (composeMore ? "Less" : "More") + '</button></div>';
     return h;
   }
 
@@ -180,7 +188,7 @@
     var d = B.detail.taskId === t.id ? B.detail : B.detailFailed.taskId === t.id ? B.detailFailed : null, out;
     if (d) out = d.timeline.map(function (e) {
       var cls = /Failed|Gave up/.test(e.what) ? "bad" : /Delivered|Result/.test(e.what) ? "good" : "";
-      return { at: e.at, what: e.what, text: e.text, cls: cls };
+      return { at: e.at, what: e.what, who: e.who, text: e.text, cls: cls };
     });
     else {
       out = [{ at: t.created, what: "Created", text: "From " + t.from + "." }];
@@ -189,31 +197,56 @@
       if (t.finished) out.push({ at: t.finished, what: (t.log ? "Refused" : t.state === "refused" ? "Refused" : "Delivered"), text: t.log ? (t.error || B.task(t.id).error || "") : t.progress, cls: t.state === "refused" || t.log ? "bad" : "good" });
     }
     (t.log || []).forEach(function (e) { out.push({ what: e.what, text: e.text }); });
-    if (!t.finished || t.log) out.push({ at: t.retryAt && t.state === "retrying" ? t.retryAt : null, what: t.state === "retrying" ? "Next try" : "Now", text: t.progress, cls: /retrying|gave_up|dropped/.test(t.state) ? "bad" : t.state === "done" ? "good" : "" });
+    if (t.log || (!t.finished && !d)) out.push({ at: t.retryAt && t.state === "retrying" ? t.retryAt : null, what: t.state === "retrying" ? "Next try" : "Now: " + stateWords(t).toLowerCase().replace(/vesper/, "Vesper"), text: t.progress, cls: /retrying|gave_up|dropped/.test(t.state) ? "bad" : t.state === "done" ? "good" : "" });
     return out;
   }
 
+  var tlOpen = -1, srcOpen = false, taskShown = null;
+  /* Two or three words per dot; the full sentence opens when the dot is tapped. */
+  var NOTE = [[/^Found the company site/, "Found the site"], [/^Headcount is on/, "Headcount found"], [/^Checked the blog/, "Checked the blog"]];
+  function short(e) {
+    if (e.what === "Note") for (var i = 0; i < NOTE.length; i++) if (NOTE[i][0].test(e.text)) return NOTE[i][1];
+    if (e.what === "Picked up" && e.who && e.who !== "Board") return "Picked up by " + nm(e.who);
+    if (e.what === "Failed" && e.who) return nm(e.who) + " failed";
+    return e.what;
+  }
+  function stateWords(t) {
+    if (t.state === "queued") return t["for"] && t["for"] !== "workers" ? "Waiting for " + nm(t["for"]) : "Waiting for a worker";
+    return TASK_WORDS[t.state] || t.state;
+  }
+  function headerFor(t) {
+    var st = stateWords(t);
+    var who = "";
+    if (t.state === "working" || t.state === "waiting" || t.state === "done" || t.state === "refused") who = t.agent ? nm(t.agent) : "";
+    else if (t.state === "queued" && (!t["for"] || t["for"] === "workers") && t.lastAgent) who = "last tried by " + nm(t.lastAgent);
+    else if (/gave_up|retrying/.test(t.state) && t.lastAgent) who = "last tried by " + nm(t.lastAgent);
+    return esc(t.id) + ' · ' + esc(st) + (who ? " · " + esc(who) : "");
+  }
   function taskCard(id) {
     var t = task(id);
     if (!t) return '<h2>Not on the board</h2><p>There is no task ' + esc(id) + ' on the board.</p>';
-    var who = t.agent ? nm(t.agent) : t.lastAgent ? "last tried by " + nm(t.lastAgent) : "";
-    var h = '<h2>' + esc(t.title) + '</h2><p class="when">' + esc(t.id) + ' · ' + esc(TASK_WORDS[t.state] || t.state) + (who ? " · " + esc(who) : "") + '</p>';
-    h += '<ol class="tl">' + timelineFor(t).map(function (e) {
-      return '<li class="' + (e.cls || "") + '">' + (e.at ? '<time>' + esc(B.clock(e.at)) + '</time>' : "") + '<b>' + esc(e.what) + '.</b> ' + esc(e.text) + '</li>';
+    if (taskShown !== id) { taskShown = id; tlOpen = -1; srcOpen = false; }
+    var h = '<h2>' + esc(t.title) + '</h2><p class="when">' + headerFor(t) + '</p>';
+    h += '<ol class="tl">' + timelineFor(t).map(function (e, i) {
+      var open = tlOpen === i;
+      return '<li class="' + (e.cls || "") + '"><button type="button" class="dot" data-dot="' + i + '" aria-expanded="' + open + '">' + (e.at ? '<time>' + esc(B.clock(e.at)) + '</time>' : "") + '<b>' + esc(short(e)) + '</b></button>' +
+        (open ? '<p class="say">' + esc(e.text) + '</p>' : "") + '</li>';
     }).join("") + '</ol>';
-    if (t.error) h += '<p class="warn">' + esc(t.error) + '</p>';
+    if (t.error && /gave_up|retrying|refused/.test(t.state)) h += '<p class="warn">' + esc(t.error) + '</p>';
     var r = t.result;
     if (r && r.kind === "company") {
-      h += '<h3>Result</h3><dl class="rows">' + r.fields.map(function (f) { return '<dt>' + esc(f.label) + '</dt><dd' + (f.problem ? ' class="bad"' : "") + '>' + esc(f.value) + '</dd>'; }).join("") + '</dl>';
-      r.facts.forEach(function (f) { h += '<p><b>' + esc(f.claim) + '</b></p><blockquote>' + esc(f.quote) + '</blockquote><p class="src">' + esc(f.source) + '</p>'; });
+      h += '<h3>Result</h3><dl class="rows">' + r.fields.map(function (f) { return '<dt>' + esc(f.label) + '</dt><dd' + (f.problem && t.state === "refused" ? ' class="bad"' : "") + '>' + esc(f.value) + '</dd>'; }).join("") + '</dl>';
+      h += '<button type="button" class="btn link" data-sources aria-expanded="' + srcOpen + '">' + r.facts.length + ' source' + (r.facts.length === 1 ? "" : "s") + '</button>';
+      if (srcOpen) r.facts.forEach(function (f) { h += '<p class="claim"><b>' + esc(f.claim) + '</b></p><blockquote>' + esc(f.quote) + '</blockquote><p class="src">' + esc(f.source) + '</p>'; });
     } else if (r && r.kind === "report") {
-      h += '<h3>' + esc(r.title) + '</h3>' + r.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join("");
-      if (r.sources.length) h += '<p class="src">' + r.sources.map(esc).join(" · ") + '</p>';
+      h += '<h3>' + esc(r.title) + '</h3><button type="button" class="btn link" data-sources aria-expanded="' + srcOpen + '">' + (srcOpen ? "Hide the report" : "Read the report") + '</button>';
+      if (srcOpen) { h += r.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(""); if (r.sources.length) h += '<p class="src">' + r.sources.map(esc).join(" · ") + '</p>'; }
     }
     var n = S.needs.filter(function (x) { return x.taskId === t.id; })[0];
     if (n) h += '<p class="warn">' + esc(n.title) + '</p>' + answerButtons(n);
     return h;
   }
+  function rerenderTask() { if (taskShown) show(taskCard(taskShown), anchor); }
 
   function cabinetCard() {
     var done = S.tasks.filter(function (t) { return t.state === "done"; });
@@ -246,7 +279,7 @@
     "N-5": function (o) {
       var w = watch("W-04"), t = task("T-0423"); log(t, o);
       if (o === "Discard") { w.health = "gone"; t.state = "dropped"; t.progress = "Discarded by you."; return; }
-      w.health = "ok"; w.lastFound = "Started. Nothing checked yet."; w.nextRun = "2026-12-09T18:00:00-06:00";
+      w.health = "ok"; w.lastRun = null; w.lastFound = "Not run yet."; w.nextRun = "2026-12-09T18:00:00-06:00";
       t.state = "watching"; t.progress = "Running as watch W-04. First check at 18:00.";
     }
   };
@@ -257,17 +290,36 @@
     THEN[id] && THEN[id](opt);
     S.needs = S.needs.filter(function (x) { return x.id !== id; });
     draw();
-    toast((id === "N-5" ? "Confirmed: " + n.title.replace(/^Confirm: /, "") : "Answered: " + opt) + ".");
+    toast(id === "N-5" ? (opt === "Discard" ? "Discarded the Pinecrest watch." : "Confirmed the Pinecrest watch.") : "Answered: " + opt + ".");
   }
-  var toastEl = document.getElementById("toast"), toastTimer = null;
+  var toastTimer = null;
   function toast(msg) {
-    toastEl.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="btn">Undo</button>';
-    toastEl.hidden = false;
-    toastEl.querySelector("button").onclick = function () {
-      var prev = undoStack.pop(); if (prev) { S = JSON.parse(prev); draw(); route(); }
-      toastEl.hidden = true;
+    var old = document.getElementById("toast"); if (old) old.remove();
+    var el = document.createElement("div");
+    el.id = "toast"; el.setAttribute("role", "status");
+    el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="btn">Undo</button>';
+    el.querySelector("button").onclick = function () {
+      var prev = undoStack.pop(); el.remove();
+      if (prev) { S = JSON.parse(prev); draw(); route(); }
     };
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.hidden = true; }, 7000);
+    setTimeout(function () { placeToast(el); }, 0);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.remove(); }, 7000);
+  }
+  /* Phone: a full-width bar right above the bottom strip, or at the top of an open sheet.
+     Laptop: in the bare wall between the watch boxes and the clock, clear of every control. */
+  function placeToast(el) {
+    el.className = ""; el.style.left = el.style.top = el.style.width = "";
+    if (layout === "tall") {
+      if (!card.hidden && !peeking) { el.className = "in-sheet"; var x = card.querySelector(".x"); card.insertBefore(el, x ? x.nextSibling : card.firstChild); }
+      else { el.className = "above-dock"; document.body.appendChild(el); }
+      return;
+    }
+    document.body.appendChild(el);
+    var r = stage.getBoundingClientRect();
+    el.className = "on-wall";
+    el.style.left = (r.left + r.width * (872 / 1440)) + "px";
+    el.style.top = (r.top + r.height * (14 / 900)) + "px";
+    el.style.width = (r.width * (300 / 1440)) + "px";
   }
 
   /* ---------- Routing: every open card is a hash, so Back closes it ---------- */
@@ -312,8 +364,14 @@
   window.addEventListener("hashchange", function () { moreOpen = null; route(); });
 
   /* ---------- Events ---------- */
+  var scrim = document.getElementById("scrim");
+  scrim.addEventListener("click", function (e) { e.stopPropagation(); close(); });
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("button, a"); if (!t) return;
+    var t = e.target.closest("button, a");
+    if (!t) {
+      if (!card.hidden && !peeking && !card.contains(e.target) && !e.target.closest("#toast")) close();
+      return;
+    }
     if (t.classList.contains("spot") && t.tagName === "BUTTON") {
       var k = t.dataset.kind, id = t.dataset.id;
       if (k === "agent") open("agent=" + id);
@@ -332,7 +390,14 @@
       if (id2 === "N-5" && opt === "Edit") { composeText = B.compose.typed; composeRead = false; open("compose"); return; }
       resolve(id2, opt); route(); return;
     }
-    if (t.hasAttribute("data-read")) { composeText = card.querySelector("textarea").value; if (!composeText.trim()) { card.querySelector("textarea").focus(); return; } composeRead = true; show(composeCard(), anchor); return; }
+    if (t.hasAttribute("data-read")) {
+      composeText = card.querySelector("textarea").value;
+      if (!composeText.trim()) { composeNudge = true; show(composeCard(), anchor); card.querySelector("textarea").focus(); return; }
+      composeNudge = false; composeRead = true; show(composeCard(), anchor); return;
+    }
+    if (t.hasAttribute("data-compose-more")) { composeMore = !composeMore; show(composeCard(), anchor); card.querySelector("[data-compose-more]").focus(); return; }
+    if (t.dataset.dot != null) { tlOpen = tlOpen === +t.dataset.dot ? -1 : +t.dataset.dot; rerenderTask(); var d = card.querySelector('[data-dot="' + t.dataset.dot + '"]'); if (d) d.focus(); return; }
+    if (t.hasAttribute("data-sources")) { srcOpen = !srcOpen; rerenderTask(); card.querySelector("[data-sources]").focus(); return; }
     if (t.hasAttribute("data-confirm-job")) {
       composeText = null; composeRead = false;
       if (need("N-5")) { resolve("N-5", "Confirm"); }
