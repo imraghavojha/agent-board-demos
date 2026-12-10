@@ -9,11 +9,16 @@ These are static mock-ups for comparing look and feel. They are connected to not
 
 | Folder | Idea |
 |---|---|
-| [`field-office/`](field-office/) | A drawn office where the agents sit at their desks; point at one to see what it is doing. |
+| [`side-office/`](side-office/) | The side-on office redrawn: the agents as small round creatures, no words on the walls. |
+| [`pixel-room/`](pixel-room/) | A small pixel-art office seen from above. |
+| [`round-table/`](round-table/) | One table seen from the ceiling, the eight agents around it. |
+| [`headquarters/`](headquarters/) | An isometric cutaway building where the room an agent is in says what it is doing. |
+| [`field-office/`](field-office/) | The original drawn office, with human figures and labels. |
 | [`dossier/`](dossier/) | The paperwork of a sixties intelligence section: case files, standing orders, a tray for signature. |
 
-Variations of the field office are being added. Four earlier directions (`quiet/`, `main-titles/`, `timetable/`,
-`briefing/`) were set aside; their folders remain but are not linked from the index.
+Four earlier directions (`quiet/`, `main-titles/`, `timetable/`, `briefing/`) were set aside; their folders remain
+but are not linked from the index. Each variation has a `sheet.html` showing its eight characters in every state.
+[`RATER.md`](RATER.md) is what the independent raters read before scoring a demo.
 
 Every demo shows the same things: the eight agents and what each is doing, the task list, the standing watches,
 the "needs me" list, a box for giving work with a preview of what the board understood, and one task in full.
@@ -42,5 +47,5 @@ and quotations are fictional, and every domain ends in `.example`. The clock is 
   They use no film stills, likenesses, studio or franchise marks, music or character names.
 - **Fonts:** loaded from Google Fonts, each under the SIL Open Font License 1.1 unless noted. The index page uses
   Newsreader and Hanken Grotesk. Each demo lists its own fonts in its `ASSETS.md`:
-  [quiet](quiet/ASSETS.md), [field-office](field-office/ASSETS.md), [dossier](dossier/ASSETS.md),
-  [main-titles](main-titles/ASSETS.md), [timetable](timetable/ASSETS.md), [briefing](briefing/ASSETS.md).
+  [side-office](side-office/ASSETS.md), [pixel-room](pixel-room/ASSETS.md), [round-table](round-table/ASSETS.md),
+  [headquarters](headquarters/ASSETS.md), [field-office](field-office/ASSETS.md), [dossier](dossier/ASSETS.md).
