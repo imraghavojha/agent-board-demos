@@ -293,6 +293,7 @@
     /* monitor */
     s += box(2.6, 15.8, 18, 2, 2.4, 3, C.char);
     s += box(1.6, 8, 21, 3, 18, 13, C.char, { top: tint(C.char, 0.2) });
+    if (empty) return wrappedRest(id, o, s);
     var sid = "hqs" + (++uid);
     s += '<g ' + onRight(4.6, 25, 33) + ">" +
       '<clipPath id="' + sid + '"><rect x="1" y="1" width="16" height="11" rx=".6"/></clipPath>' +
@@ -305,27 +306,65 @@
       }
       s += '<g clip-path="url(#' + sid + ')"><g class="hq-scroll">' + lines + "</g>" +
         '<rect class="hq-caret" x="2.4" y="9.8" width="2.2" height="1.2" fill="' + C.sheet + '"/></g>';
-    } else {
-      s += '<path d="M3,10 L9,2 M6,11 L12,3" stroke="#ffffff" stroke-opacity=".08" stroke-width="1.6"/>';
+    } else {  /* dimmed, not dark: its work is still on the screen */
+      var dl = "", dw = [9, 12, 6, 11, 8];
+      for (var j = 0; j < dw.length; j++) dl += '<rect x="2.4" y="' + (2.4 + j * 1.9).toFixed(1) + '" width="' + dw[j] + '" height="1" rx=".5" fill="' + (j === 3 ? a.c : C.sheet) + '" opacity=".35"/>';
+      s += '<rect x="1" y="1" width="16" height="11" rx=".6" fill="#3f5552"/>' + dl;
     }
     s += "</g>";
     if (away) {  /* a lived-in desk: a standby light, a mug, a sheet of notes */
       var lp = P(4.7, 9.5, 22);
-      s += '<circle class="hq-standby" cx="' + lp[0] + '" cy="' + lp[1] + '" r=".9" fill="' + a.c + '"/>';
-      s += box(11, 27, 18, 3.4, 3.4, 4, a.c);
+      s += '<circle class="hq-standby" cx="' + lp[0] + '" cy="' + lp[1] + '" r="1" fill="' + a.c + '"/>';
+      if (!o.file) s += box(11, 27, 18, 3.4, 3.4, 4, a.c);
       s += '<g ' + onTop(6, 1.5, 18.05) + '><rect width="9" height="6" fill="' + C.sheet + '" transform="rotate(-8)"/></g>';
     }
+    if (o.file) s += file(5.5, 25, 18);
     /* the seat */
     var sx = o.chairX || 27, sy = 17;
-    if (empty) { sx = 22; }
     if (away) { sx = 32; sy = 21; }
     s += box(sx - 0.8, sy - 0.8, 0, 1.6, 1.6, 7, shade(C.char, 0.1));
     s += box(sx - 5, sy - 5, 7, 10, 10, 2.4, C.char, { top: tint(C.char, 0.22) });
     if (dark) {
       s += box(sx + 3, sy - 5, 9.4, 2, 10, 9, C.char, { top: tint(C.char, 0.22) }); /* chair back */
+      /* its jacket, hung on the chair back */
+      var jc = shade(a.c, 0.08);
+      s += box(sx + 2.6, sy - 5.6, 9.8, 2.9, 11.2, 8.8, jc, { top: tint(jc, 0.15) });
+      s += box(sx + 2.8, sy - 6.9, 3.4, 2.5, 1.8, 9.6, shade(jc, 0.12));
+      s += box(sx + 2.8, sy + 5.1, 3.4, 2.5, 1.8, 9.6, shade(jc, 0.12));
+      s += box(sx + 2.4, sy - 3, 17.6, 3.3, 6, 1.2, shade(jc, 0.25));
     } else {
       s += "<g " + at(sx, sy, 9.4, AS) + ">" + (o.hit ? '<g data-hit="' + o.hit + '">' : "<g>") + creature(id, "back") + "</g></g>";
     }
+    return s;
+  }
+
+  /* A folder of work waiting on a desk */
+  function file(x, y, z) {
+    return box(x, y, z, 8, 9, 1.8, "#c9a27a", { top: "#d8b88f" }) +
+      '<g ' + onTop(x + 1, y + 1.2, z + 1.85) + '><rect width="6" height="6.6" fill="' + C.sheet + '"/><path d="M1,1.6 h4 M1,3.2 h3.4 M1,4.8 h4" stroke="' + C.ink + '" stroke-width=".5"/></g>' +
+      box(x + 7.4, y + 2, z, 1, 3.4, 2.6, C.signal);
+  }
+  /* A desk set up for an agent that has never connected: everything still wrapped. */
+  function wrappedRest(id, o, s) {
+    var CR = "#ece3cf", KR = "#c9a27a";
+    /* the dust sheet over the monitor, falling onto the desk */
+    s += box(1.1, 7.2, 20.6, 4.2, 19.6, 13.8, CR, { top: "#f6efe0", left: tint(CR, 0.2), right: "#d9ceb6" });
+    s += box(0.6, 6.4, 18, 6, 21.2, 3, CR, { top: "#f6efe0", left: tint(CR, 0.2), right: "#d9ceb6" });
+    s += '<g ' + onRight(5.3, 26.8, 34.4) + '><path d="M4,0 C5,6 3,11 4,16 M9,0 C10,5 8,10 10,16 M14,0 C13,6 15,11 14,16" stroke="#c4b79c" stroke-width=".8" fill="none"/></g>';
+    /* the chair, still in its packing: cardboard corners and plastic wrap */
+    var sx = 23, sy = 15;
+    s += box(sx - 0.8, sy - 0.8, 0, 1.6, 1.6, 7, shade(C.char, 0.1));
+    s += box(sx - 5, sy - 5, 7, 10, 10, 2.4, C.char, { top: tint(C.char, 0.22) });
+    s += box(sx + 3, sy - 5, 9.4, 2, 10, 9, C.char, { top: tint(C.char, 0.22) });
+    s += '<g opacity=".5">' + box(sx - 6, sy - 6, 0, 12, 12, 19.4, "#ffffff", { top: "#ffffff", left: "#f4f6f6", right: "#e2e8e8" }) + "</g>";
+    s += box(sx - 6.2, sy - 6.2, 13, 12.4, 12.4, 2.2, KR, { top: tint(KR, 0.2) });
+    s += box(sx - 6.2, sy - 6.2, 3, 12.4, 12.4, 2.2, KR, { top: tint(KR, 0.2) });
+    /* an unopened box with its number on it */
+    var bx = 22, by = 21;
+    s += box(bx, by, 0, 16, 16, 16, KR, { top: tint(KR, 0.22) });
+    s += '<g ' + onTop(bx, by, 16.05) + '><rect x="7" width="2.6" height="16" fill="#e9dcc0"/></g>';
+    s += '<g ' + onRight(bx + 16, by + 14, 13) + '><rect width="12" height="8.4" rx=".8" fill="' + C.sheet + '"/>' + num(id, 6, 7.2, 8.6, C.ink) + "</g>";
+    s += '<g ' + onLeft(bx + 2, by + 16, 12) + '><path d="M3,6 V1 M1.4,2.6 L3,1 L4.6,2.6 M8,6 V1 M6.4,2.6 L8,1 L9.6,2.6" stroke="' + shade(KR, 0.45) + '" stroke-width=".9" fill="none"/></g>';
     return s;
   }
 
@@ -393,6 +432,7 @@
   }
 
   function setAgentScale(k) { AS = k; }
+  window.__hqFile = file;
   function plateAt(id, w, h) { return plate(id, w, h); }
 
   window.HQART = {
@@ -504,6 +544,7 @@
     s += '<path d="M' + lp + " L" + P(6.5, 41.5, 34) + " L" + lh + '" stroke="' + C.char + '" stroke-width="1.6" fill="none"/>' +
       '<path d="M' + (lh[0] - 4) + "," + (lh[1] + 1) + " L" + (lh[0] + 3) + "," + (lh[1] - 3) + " L" + (lh[0] + 5) + "," + (lh[1] + 3) + 'Z" fill="' + C.char + '"/>';
     s += "<g " + H.onTop(13, 30, 20.45) + '><rect width="8" height="11" fill="' + C.sheet + '" transform="rotate(10)"/><rect x="2" y="1" width="8" height="11" fill="#fffdf6" transform="rotate(-4)"/></g>';
+    if (o.file) s += H.file(11, 2, 20.4);
     /* the chair: high back, leather */
     var sx = o.working ? 33 : 38, sy = o.working ? 24 : 30;
     s += box(sx - 1, sy - 1, 0, 2, 2, 8, shade(C.char, 0.1));
@@ -566,6 +607,18 @@
   }
 
   /* Shelf of parcels waiting for a worker (along y). */
+  function parcelRow(ids, step) {
+    var s = "";
+    ids.forEach(function (id, i) {
+      var x = i * step, y = -i * step;
+      var p = box(x - 1, y - 1, 0, 12, 16, 2.4, shade(C.wood, 0.25), { top: shade(C.wood, 0.05) }) +
+        box(x, y, 2.4, 10, 14, 10, KRAFT, { top: tint(KRAFT, 0.25) }) +
+        "<g " + H.onTop(x, y, 12.45) + '><path d="M5,0 V14 M0,7 H10" stroke="' + shade(KRAFT, 0.35) + '" stroke-width="1"/></g>' +
+        "<g " + H.onRight(x + 10, y + 11, 10.4) + '><rect width="6" height="4" fill="' + C.sheet + '"/></g>';
+      s += hit("task:" + id, p, "hq-parcel");
+    });
+    return s;
+  }
   function parcelShelf(ids) {
     var s = box(0, 0, 0, 13, 44, 2, shade(C.wood, 0.2));
     s += box(0, 0, 2, 13, 2, 26, shade(C.wood, 0.2));
@@ -585,10 +638,12 @@
   function archive(cols) {
     var s = box(0, 0, 0, 44, 10, 46, C.wood, { top: tint(C.wood, 0.3) });
     var face = '<rect width="44" height="46" fill="' + shade(C.wood, 0.45) + '"/>';
+    var old = ["#a7a198", "#8f948f", "#b5ab98", "#9a9f9a"];
     for (var r = 0; r < 3; r++) {
       var x = 3;
       for (var i = 0; i < 9; i++) {
-        var c = cols[(i + r * 3) % cols.length], w = 3.4;
+        if (r === 0 && i >= cols.length) break;
+        var c = r === 0 ? cols[i] : old[(i + r) % old.length], w = 3.4;
         face += '<rect x="' + f(x) + '" y="' + (r * 15.3 + 2.5) + '" width="' + w + '" height="12" fill="' + c + '"/>' +
           '<rect x="' + f(x + 0.8) + '" y="' + (r * 15.3 + 9) + '" width="1.8" height="2" fill="' + C.sheet + '" opacity=".8"/>';
         x += w + 0.9;
@@ -598,12 +653,13 @@
     return s + "<g " + H.onLeft(0, 10, 46) + ">" + face + "</g>";
   }
   /* A crate of failed work: folders bent and stuffed in. */
-  function failedCrate() {
+  function failedCrate(n) {
     var s = box(0, 0, 0, 16, 18, 9, "#8d8a83", { top: "#6f6c66" });
-    [[3, 4, -14], [7, 9, 10], [11, 5, -4]].forEach(function (q) {
+    [[4, 5, -12], [8, 10, 8], [11, 5, -3]].slice(0, n).forEach(function (q) {
       var p = P(q[0], q[1], 9);
-      s += '<g transform="translate(' + f(p[0]) + "," + f(p[1]) + ") rotate(" + q[2] + ')"><rect x="-4" y="-10" width="8" height="11" fill="' + C.creamShade + '"/><path d="M-4,-10 l3,0 l1,-1.5 h4 v1.5" fill="' + shade(C.creamShade, 0.1) + '"/>' +
-        '<path d="M-2.2,-7 l4.4,4.4 M2.2,-7 l-4.4,4.4" stroke="' + C.ink + '" stroke-width="1"/></g>';
+      s += '<g transform="translate(' + f(p[0]) + "," + f(p[1]) + ") rotate(" + q[2] + ')"><path d="M-4,1 V-9 l1.6,-1.4 l1.6,1.2 l1.6,-1.4 l1.6,1.2 l1.6,-1.2 V1Z" fill="' + C.creamShade + '"/>' +
+        '<path d="M-4,1 V-9 l1.6,-1.4 l1.6,1.2 l1.6,-1.4 l1.6,1.2 l1.6,-1.2 V1Z" fill="none" stroke="' + shade(C.creamShade, 0.25) + '" stroke-width=".7"/>' +
+        '<rect x="-4" y="-3.6" width="8" height="1.6" fill="' + shade(C.creamShade, 0.2) + '"/></g>';
     });
     s += box(0, 16.5, 0, 16, 1.5, 9, "#8d8a83", { top: "#6f6c66" });
     return s;
@@ -669,7 +725,8 @@
   var X = { place: place, hit: hit, slab: slab, floorPatch: floorPatch, wallLeft: wallLeft, wallRight: wallRight, part: part,
     onWallLeft: onWallLeft, onWallRight: onWallRight, wallClock: wallClock, windowPane: windowPane, door: door, rug: rug, plant: plant,
     bookshelf: bookshelf, vesperDesk: vesperDesk, waiter: waiter, counterBody: counterBody, pile: pile, postbox: postbox,
-    parcelShelf: parcelShelf, archive: archive, failedCrate: failedCrate, dish: dish, scope: scope, beacon: beacon, covered: covered,
+    parcelShelf: parcelShelf, parcelRow: parcelRow, archive: archive, failedCrate: failedCrate, dish: dish, scope: scope, beacon: beacon, covered: covered,
     railing: railing, CUT: CUT };
   for (var k in X) H[k] = X[k];
+  H.file = window.__hqFile;
 })();

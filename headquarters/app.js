@@ -6,11 +6,25 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   /* ---------- state ---------- */
-  var S = { agent: {}, now: {}, since: {}, resolved: {}, w04: false, walk: null };
+  /* w04: "pending" until he confirms, then "on"; "off" if he discards it. t: what his answers did to each task. */
+  var S = { agent: {}, now: {}, since: {}, resolved: {}, w04: "pending", t: {}, walk: null };
   B.agents.forEach(function (a) { S.agent[a.id] = a.state; });
   var undoStack = [];
-  function snap() { return JSON.stringify({ agent: S.agent, now: S.now, since: S.since, resolved: S.resolved, w04: S.w04 }); }
-  function restore(j) { var o = JSON.parse(j); S.agent = o.agent; S.now = o.now; S.since = o.since; S.resolved = o.resolved; S.w04 = o.w04; }
+  var KEYS = ["agent", "now", "since", "resolved", "w04", "t"];
+  function snap() { var o = {}; KEYS.forEach(function (k) { o[k] = S[k]; }); return JSON.stringify(o); }
+  function restore(j) { var o = JSON.parse(j); KEYS.forEach(function (k) { S[k] = o[k]; }); }
+  /* a task as it stands now: the data, with whatever his answers changed */
+  function task(id) {
+    var b = B.task(id), o = S.t[id];
+    if (!b || !o) return b;
+    var m = {}, k;
+    for (k in b) m[k] = b[k];
+    for (k in o) m[k] = o[k];
+    return m;
+  }
+  function tasks(pred) { return B.tasks.map(function (t) { return task(t.id); }).filter(pred); }
+  function isFailed(t) { return ["retrying", "gave_up", "refused"].indexOf(t.state) >= 0; }
+  function nextFor(id) { return tasks(function (t) { return t.state === "next" && t.nextAgent === id; }); }
   function needs() { return B.needsMe.filter(function (n) { return !S.resolved[n.id]; }); }
   function needFor(agentId) {
     var name = agentId === "vesper" ? "Vesper" : agentId;
@@ -32,12 +46,12 @@
           [248, 0, 252, 80, 8], [248, 128, 252, 200, 8], [288, 202, 292, 280, 8], [288, 322, 292, 380, 8]],
         doorway: [140, 340, 372],
         desks: { "001": [18, 24], "002": [78, 24], "003": [138, 24], "004": [192, 24], "005": [18, 116], "006": [78, 116], "007": [138, 116] },
-        beds: { "001": [160, 214], "002": [160, 250], "003": [160, 286], "004": [160, 322], "005": [234, 214], "006": [234, 250], "007": [234, 286] },
+        beds: { "001": [160, 214], "002": [160, 250], "003": [160, 286], "004": [160, 322], "005": [234, 214], "006": [234, 250] },
         vesperDesk: [34, 250], rug: [20, 222, 100, 128], window: [300, 54, 64, 30], shelf: [0, 312, 40, 42],
-        plants: [[124, 220], [205, 172], [272, 362]],
+        plants: [[124, 220], [14, 184], [272, 362]],
         vesperWait: [158, 362],
         counter: [334, 222, 130], waitSpots: [[316, 300], [316, 272], [316, 328]], pile: [334.5, 230], post: [358, 366],
-        parcels: [276, 110], archive: [262, 2], crate: [344, 16], door: [314, 42], clock: [96, 56],
+        parcels: [272, 140], parcelStep: 16, archive: [262, 2], crate: [344, 16], door: [314, 42], clock: [96, 56],
         tower: [230, -60, 140, 54, 80], instruments: [[252, -32], [286, -32], [320, -32], [354, -32]]
       }]
     };
@@ -49,10 +63,10 @@
         { z: 590, X: 168, Y: 46, roof: true, instruments: [[22, 24], [62, 24], [102, 24], [142, 24]] },
         { z: 404, X: 214, Y: 112, floors: [["work", 0, 0, 214, 112, 26]],
           desks: { "001": [6, 6], "002": [56, 6], "003": [106, 6], "004": [156, 6], "005": [6, 70], "006": [56, 70], "007": [106, 70] },
-          parcels: [168, 62], clock: [176, 50] },
+          parcels: [151, 97], parcelStep: 25 },
         { z: 196, X: 170, Y: 140, floors: [["bunk", 0, 0, 170, 140, 28]],
-          beds: { "001": [12, 8], "002": [12, 40], "003": [12, 72], "004": [12, 104], "005": [100, 8], "006": [100, 40], "007": [100, 72] },
-          plants: [[156, 126]] },
+          beds: { "001": [12, 8], "002": [12, 40], "003": [12, 72], "004": [12, 104], "005": [100, 8], "006": [100, 40] },
+          plants: [[156, 126]], clock: [18, 50] },
         { z: 0, X: 180, Y: 140, floors: [["office", 0, 0, 80, 140, 0], ["counter", 80, 0, 180, 140, 30]],
           parts: [[78, 0, 82, 98, 24], [78, 132, 82, 140, 24]], doorway: [80, 98, 132],
           vesperDesk: [12, 34], rug: [6, 20, 66, 104], window: [96, 46, 34, 24],
@@ -78,7 +92,8 @@
   function agentLabel(id) {
     var st = S.agent[id], a = B.agent(id);
     var words = { working: "working", asleep: "asleep", waiting: "waiting for you", offline: "not connected" }[st];
-    return name(id) + ", " + words + (st === "asleep" && a.nextWake ? ", wakes at " + B.clock(a.nextWake) : "");
+    var nx = nextFor(id);
+    return name(id) + ", " + words + (st === "asleep" && a.nextWake ? ", wakes at " + B.clock(a.nextWake) : "") + (nx.length ? ", with a file waiting on its desk" : "");
   }
 
   function build() {
@@ -126,8 +141,8 @@
       /* the work floor */
       Object.keys(st.desks || {}).forEach(function (id) {
         var p = st.desks[id], s = S.agent[id], at = s === "working" && !(S.walk && S.walk.id === id);
-        var o = { hit: "agent:" + id };
-        if (id === "007") o.empty = true; else if (!at) o.away = true;
+        var o = { hit: "agent:" + id, file: nextFor(id).length > 0 };
+        if (S.agent[id] === "offline") o.empty = true; else if (!at) o.away = true;
         var svg = H.desk(id, o);
         if (!at) svg = H.hit("agent:" + id, svg);
         add(p[0] + p[1] + 39, p[0], p[1], z, svg);
@@ -137,13 +152,13 @@
       Object.keys(st.beds || {}).forEach(function (id) {
         var p = st.beds[id], a = B.agent(id), asleep = S.agent[id] === "asleep", w = a.nextWake;
         var svg = H.bed(id, { empty: !asleep, wake: asleep && w ? [+w.slice(11, 13), +w.slice(14, 16)] : null });
-        if (asleep || id === "007") svg = H.hit("agent:" + id, svg);
+        if (asleep) svg = H.hit("agent:" + id, svg);
         add(p[0] + p[1] + 37, p[0], p[1], z, svg);
       });
       /* Vesper's office */
       if (st.vesperDesk) {
         var vd = st.vesperDesk, vw = S.agent.vesper === "working" && !(S.walk && S.walk.id === "vesper");
-        add(vd[0] + vd[1] + 50, vd[0], vd[1], z, H.vesperDesk({ working: vw, hit: "agent:vesper", k: K }));
+        add(vd[0] + vd[1] + 50, vd[0], vd[1], z, H.vesperDesk({ working: vw, hit: "agent:vesper", k: K, file: nextFor("vesper").length > 0 }));
         seats.vesper = [vd[0] + 33, vd[1] + 24, z + 11, K];
         spots.vesper = [st.vesperWait[0], st.vesperWait[1], z];
         if (waiting.indexOf("vesper") >= 0) add(st.vesperWait[0] + st.vesperWait[1], st.vesperWait[0], st.vesperWait[1], z, H.waiter("vesper", K, "agent:vesper"));
@@ -165,14 +180,17 @@
         add(st.post[0] + st.post[1], st.post[0], st.post[1], z, H.hit("compose", H.postbox()));
       }
       if (st.parcels) {
-        var q = B.tasks.filter(function (t) { return t.state === "queued"; }).map(function (t) { return t.id; });
-        add(st.parcels[0] + st.parcels[1] + 28, st.parcels[0], st.parcels[1], z, H.parcelShelf(q));
+        var q = tasks(function (t) { return t.state === "queued"; }).map(function (t) { return t.id; });
+        q.forEach(function (id, i) {
+          var x = st.parcels[0] + i * st.parcelStep, y = st.parcels[1] - i * st.parcelStep;
+          add(x + y + 12, x, y, z, H.parcelRow([id], 0));
+        });
       }
       if (st.archive) {
-        var cols = B.tasks.filter(function (t) { return t.state === "done"; }).map(function (t) { return H.AG[t.agent].c; });
-        add(st.archive[0] + st.archive[1] + 20, st.archive[0], st.archive[1], z, H.hit("done", H.archive(cols.concat([C.creamShade, "#8a8d90"]))));
+        var cols = tasks(function (t) { return t.state === "done"; }).map(function (t) { return t.agent ? H.AG[t.agent].c : C.creamShade; });
+        add(st.archive[0] + st.archive[1] + 20, st.archive[0], st.archive[1], z, H.hit("done", H.archive(cols)));
       }
-      if (st.crate) add(st.crate[0] + st.crate[1] + 16, st.crate[0], st.crate[1], z, H.hit("failed", H.failedCrate()));
+      if (st.crate) add(st.crate[0] + st.crate[1] + 16, st.crate[0], st.crate[1], z, H.hit("failed", H.failedCrate(tasks(isFailed).length)));
     });
 
     items.sort(function (a, b) { return a.k - b.k; });
@@ -180,7 +198,7 @@
   }
   function instrument(i) {
     var w = B.watches[i];
-    var svg = w.id === "W-04" && !S.w04 ? H.covered() : w.health === "late" ? H.beacon(10, 0) : i === 0 || w.id === "W-04" ? H.dish("ok") : H.scope("ok");
+    var svg = w.id === "W-04" && S.w04 === "off" ? H.box(-6, -6, 0, 12, 12, 3, "#8a8d90", { top: "#a2a5a7" }) : w.id === "W-04" && S.w04 === "pending" ? H.covered() : w.health === "late" ? H.beacon(10, 0) : i === 0 || w.id === "W-04" ? H.dish("ok") : H.scope("ok");
     return H.hit("watch:" + w.id, '<g transform="scale(' + (L.instScale || 1) + ')">' + svg + "</g>");
   }
   function roof(st) {
@@ -209,14 +227,15 @@
     if (p[0] === "agent") return agentLabel(p[1]);
     if (p[0] === "watch") {
       var w = B.watch(p[1]);
-      var st = w.health === "late" ? "late: its 10:00 run has sat unclaimed for 4 h 32 min" : w.id === "W-04" && !S.w04 ? "not started, under a cover" : "running";
+      var st = w.health === "late" ? "late: its 10:00 run has sat unclaimed for 4 h 32 min" : w.id === "W-04" && S.w04 === "pending" ? "not started, under a cover" : w.id === "W-04" && S.w04 === "off" ? "discarded" : "running";
       return "Watch " + w.id + ", " + w.name + ", " + st;
     }
-    if (p[0] === "task") { var t = B.task(p[1]); return "Parcel " + t.id + ", " + t.title + ", waiting for a worker"; }
+    if (p[0] === "task") { var t = task(p[1]); return "Parcel " + t.id + ", " + t.title + ", waiting for a worker"; }
     if (id === "needs") { var n = needs().length; return n ? n + (n === 1 ? " thing needs you" : " things need you") : "Nothing needs you"; }
     if (id === "compose") return "Give work";
     if (id === "done") return "Finished work";
-    if (id === "failed") return "Failed work";
+    if (id === "failed") { var nf = tasks(isFailed).length; return nf ? "Failed work, " + nf + " tasks" : "Failed work, empty"; }
+    if (id === "done") return "Finished work";
     return id;
   }
   function placeHits() {
@@ -281,21 +300,42 @@
     })(t0);
   }
 
-  /* ---------- answering ---------- */
-  var toastEl = document.getElementById("toast"), toastTimer = null;
-  function toast(msg, undo) {
-    toastEl.innerHTML = "";
-    var sp = document.createElement("span"); sp.textContent = msg; toastEl.appendChild(sp);
-    if (undo) {
-      var u = document.createElement("button"); u.type = "button"; u.textContent = "Undo";
-      u.addEventListener("click", function () { if (undoStack.length) { restore(undoStack.pop()); render(); refreshCard(); } hideToast(); });
-      toastEl.appendChild(u);
-    }
-    toastEl.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
+  /* ---------- answering: every answer moves its task somewhere he can see, and one Undo puts it all back ---------- */
+  var toastEl = document.getElementById("toast"), notice = null, noticeTimer = null;
+  function doUndo() {
+    if (undoStack.length) { restore(undoStack.pop()); render(); }
+    notice = null; hideToast(); refreshCard();
+  }
+  function undoBar() {
+    var d = document.createElement("div"); d.className = "undo"; d.setAttribute("role", "status");
+    var sp = document.createElement("span"); sp.textContent = notice; d.appendChild(sp);
+    var u = document.createElement("button"); u.type = "button"; u.textContent = "Undo"; u.addEventListener("click", doUndo); d.appendChild(u);
+    return d;
+  }
+  var noticeRoute = null;
+  function announce(msg) {
+    notice = msg; noticeRoute = current && !card.hidden && !previewing ? current : null;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () { notice = null; hideToast(); var b = cardBody.querySelector(".undo"); if (b) b.remove(); }, 9000);
+    if (current && !card.hidden && !previewing) { hideToast(); refreshCard(); }
+    else { toastEl.innerHTML = ""; toastEl.appendChild(undoBar()); toastEl.hidden = false; }
   }
   function hideToast() { toastEl.hidden = true; }
   var nowIso = B.now;
+  function ev(who, what, text) { return { at: nowIso, who: who, what: what, text: text || "" }; }
+  function setTask(id, o) {
+    var prev = S.t[id] || {}, m = {}, k;
+    for (k in prev) m[k] = prev[k];
+    for (k in o) if (k !== "add") m[k] = o[k];
+    m.add = (prev.add || []).concat(o.add || []);
+    S.t[id] = m;
+  }
+  function lanternResult(headcount) {
+    var r = JSON.parse(JSON.stringify(B.task("T-0414").result));
+    r.fields = r.fields.filter(function (f) { return f.label !== "Headcount"; });
+    if (headcount) r.fields.push({ label: "Headcount", value: headcount });
+    return r;
+  }
   function answer(nid, opt) {
     var n = B.needsMe.filter(function (x) { return x.id === nid; })[0];
     if (nid === "N-2" && opt === "Show me the draft") { showDraft(); return; }
@@ -303,20 +343,45 @@
     undoStack.push(snap());
     S.resolved[nid] = opt;
     var who = null, msg = n.title.replace(/\?$/, "") + ": " + opt + ".";
-    if (nid === "N-1") { who = "004"; S.now["004"] = opt === "Research both" ? "Researching both companies called Orrin, as you asked." : "Researching " + opt + ", as you chose."; }
-    if (nid === "N-2") { who = "vesper"; S.now.vesper = "Putting " + opt + " into the reply to Ines Marchetti and sending it from your account."; }
-    if (nid === "N-5" && opt === "Confirm") { S.w04 = true; msg = "Watch W-04 started. First check at 18:00."; }
+    if (nid === "N-1") {
+      who = "004";
+      S.now["004"] = opt === "Research both" ? "Researching both companies called Orrin, as you asked." : "Researching " + opt + ", as you chose.";
+      setTask("T-0415", { state: "working", progress: S.now["004"], add: [ev("You", "Answered", opt + "."), ev("004", "Back at work", S.now["004"])] });
+    }
+    if (nid === "N-2") {
+      who = "vesper";
+      S.now.vesper = "Putting " + opt + " into the reply to Ines Marchetti and sending it from your account.";
+      setTask("T-0412", { state: "working", progress: S.now.vesper, add: [ev("You", "Chose", opt + "."), ev("vesper", "Sending", "Fills in the time and sends the reply from your account.")] });
+    }
+    if (nid === "N-3") {
+      if (opt === "Give it to Vesper") { setTask("T-0409", { state: "next", nextAgent: "vesper", progress: "On Vesper's desk. It can sign in as you.", add: [ev("You", "Gave it to Vesper"), ev("vesper", "Next", "On Vesper's desk; it starts when it checks in.")] }); msg = "Fennel Gym is on Vesper's desk."; }
+      if (opt === "Try again") { setTask("T-0409", { state: "queued", progress: "Back on the shelf for any worker.", add: [ev("You", "Try again"), ev("Board", "Queued", "Waiting for a worker again.")] }); msg = "Fennel Gym is back on the shelf."; }
+      if (opt === "Drop it") { setTask("T-0409", { state: "dropped", progress: "Dropped. Off the board.", add: [ev("You", "Dropped", "Off the board.")] }); msg = "Fennel Gym dropped."; }
+    }
+    if (nid === "N-4") {
+      if (opt === "Send it back to 003") { setTask("T-0414", { state: "next", nextAgent: "003", progress: "Back with 003 to fix the headcount.", add: [ev("You", "Sent it back to 003"), ev("003", "Next", "On 003's desk, after Tidewater Labs.")] }); msg = "Lantern Systems is on 003's desk."; }
+      else {
+        var hc = opt === "Send it as 50" ? "50" : null;
+        setTask("T-0414", { state: "done", finished: nowIso, error: null, result: lanternResult(hc), progress: "Delivered to the research notebook.",
+          add: [ev("You", opt), ev("Notebook", "Accepted", hc ? "Headcount sent as 50." : "Sent without a headcount.")] });
+        msg = "Lantern Systems delivered.";
+      }
+    }
+    if (nid === "N-5") {
+      if (opt === "Confirm") { S.w04 = "on"; setTask("T-0423", { state: "done", finished: nowIso, progress: "Confirmed. Watch W-04 starts at 18:00.", add: [ev("You", "Confirmed"), ev("Board", "Watch W-04 started", "First check at 18:00, then every 6 hours.")] }); msg = "Watch W-04 started. First check at 18:00."; }
+      if (opt === "Discard") { S.w04 = "off"; setTask("T-0423", { state: "dropped", progress: "Discarded. Nothing will run.", add: [ev("You", "Discarded", "Nothing will run.")] }); msg = "Pinecrest watch discarded."; }
+    }
     if (who) {
       S.since[who] = nowIso;
       S.agent[who] = "working";
       walk(who, function () { render(); refreshCard(); });
     } else render();
-    refreshCard();
-    toast(msg, true);
+    announce(msg);
   }
   function confirmWatch() {
     if (!S.resolved["N-5"]) { answer("N-5", "Confirm"); return; }
-    undoStack.push(snap()); S.w04 = true; render(); toast("Watch W-04 started. First check at 18:00.", true);
+    if (S.w04 === "on") { announce("Watch W-04 is already running."); return; }
+    undoStack.push(snap()); S.w04 = "on"; render(); announce("Watch W-04 started. First check at 18:00.");
   }
 
   /* ---------- cards ---------- */
@@ -333,6 +398,14 @@
     n.options.forEach(function (o, i) { row.appendChild(btn(o, function () { answer(n.id, o); }, i === 0 ? "primary" : "")); });
     return row;
   }
+  function nextLine(id) {
+    var nx = nextFor(id);
+    if (!nx.length) return null;
+    var row = document.createElement("div"); row.className = "next";
+    row.appendChild(el('<span class="muted small">Next on its desk</span>').firstChild);
+    nx.forEach(function (t) { row.appendChild(btn(t.title, function () { go("#task=" + t.id); }, "row")); });
+    return row;
+  }
 
   function agentCard(id) {
     var a = B.agent(id);
@@ -344,8 +417,9 @@
     if (st === "working") since = "Since " + B.clock(S.since[id] || a.since) + ", " + (S.since[id] ? "just now" : B.ago(a.since)) + ".";
     else if (st === "waiting") since = "Waiting since " + B.clock(a.since) + ", " + B.ago(a.since) + ".";
     else if (st === "asleep") since = "Wakes " + B.until(a.nextWake) + ". Last checked in " + B.ago(a.lastCheckIn) + ".";
-    else since = "Never checked in.";
+    else since = "Its desk is set up and still wrapped.";
     frag.appendChild(el("<p>" + esc(now) + '</p><p class="muted">' + esc(since) + "</p>"));
+    var nl = nextLine(id); if (nl) frag.appendChild(nl);
     var n = st === "waiting" ? needFor(id) : null;
     if (n) frag.appendChild(answerButtons(n));
     else if (st === "working" && a.taskId) {
@@ -355,16 +429,18 @@
     return frag;
   }
   function watchCard(id) {
-    var w = B.watch(id);
+    var w = B.watch(id.toUpperCase());
     if (!w) return notFound("There is no watch " + id + " on the board.");
-    var frag = document.createDocumentFragment(), late = w.health === "late", unstarted = w.id === "W-04" && !S.w04;
-    frag.appendChild(el('<p class="kicker' + (late ? " hot" : "") + '">' + (late ? "Late" : unstarted ? "Not started" : "Running") + " · " + w.id + "</p><h2>" + esc(w.name) + "</h2>"));
+    var frag = document.createDocumentFragment(), late = w.health === "late", w4 = w.id === "W-04" ? S.w04 : null;
+    var kick = late ? "Late" : w4 === "pending" ? "Not started" : w4 === "off" ? "Discarded" : "Running";
+    frag.appendChild(el('<p class="kicker' + (late ? " hot" : "") + '">' + kick + " · " + w.id + "</p><h2>" + esc(w.name) + "</h2>"));
     frag.appendChild(el("<p>" + esc(w.then) + "</p>"));
     if (late) frag.appendChild(el('<p class="warn">' + esc(w.warning) + "</p>"));
-    else if (unstarted) frag.appendChild(el('<p class="muted">Every ' + esc(w.every) + ". Waiting for you to confirm.</p>"));
-    else if (w.id === "W-04") frag.appendChild(el('<p class="muted">Every ' + esc(w.every) + ". First check at 18:00.</p>"));
+    else if (w4 === "pending") frag.appendChild(el('<p class="muted">Every ' + esc(w.every) + ". Waiting for you to confirm.</p>"));
+    else if (w4 === "on") frag.appendChild(el('<p class="muted">Every ' + esc(w.every) + ". First check at 18:00.</p>"));
+    else if (w4 === "off") frag.appendChild(el('<p class="muted">You discarded it. It will not run.</p>'));
     else frag.appendChild(el('<p class="muted">Every ' + esc(w.every) + ". Last ran " + B.ago(w.lastRun) + ": " + esc(w.lastFound) + "</p>"));
-    if (unstarted) { var row = document.createElement("div"); row.className = "acts"; row.appendChild(btn("Confirm", confirmWatch, "primary")); frag.appendChild(row); }
+    if (w4 === "pending") { var row = document.createElement("div"); row.className = "acts"; row.appendChild(btn("Confirm", confirmWatch, "primary")); frag.appendChild(row); }
     return frag;
   }
   function needsCard() {
@@ -388,7 +464,6 @@
     frag.appendChild(el('<p class="kicker">Vesper\'s draft · not sent</p><h2>' + esc(d.subject) + '</h2><p class="muted small">To ' + esc(d.to) + "</p>"));
     var body = d.paragraphs.map(function (p) { return "<p>" + esc(p).replace("[time]", '<span class="blank" aria-label="time still to choose">&nbsp;</span>') + "</p>"; }).join("");
     frag.appendChild(el('<div class="letter">' + body + "</div>"));
-    var n = B.needsMe[1];
     var row = document.createElement("div"); row.className = "acts";
     if (!S.resolved["N-2"]) {
       row.appendChild(btn("Tuesday 10:00", function () { draftOpen = false; answer("N-2", "Tuesday 10:00"); }, "primary"));
@@ -401,12 +476,13 @@
   function listCard(kind) {
     var frag = document.createDocumentFragment();
     var done = kind === "done";
-    var ts = B.tasks.filter(function (t) { return done ? t.state === "done" : ["retrying", "gave_up", "refused"].indexOf(t.state) >= 0; });
-    frag.appendChild(el('<p class="kicker">' + (done ? "Finished today" : "Went wrong") + "</p><h2>" + ts.length + (done ? " done" : " failed") + "</h2>"));
+    var ts = tasks(done ? function (t) { return t.state === "done"; } : isFailed);
+    frag.appendChild(el('<p class="kicker">' + (done ? "Finished today" : "Went wrong") + "</p><h2>" + (ts.length ? ts.length + (done ? " done" : " failed") : "Nothing failed") + "</h2>"));
+    if (!ts.length) frag.appendChild(el('<p class="muted">The crate is empty.</p>'));
     var ul = document.createElement("ul"); ul.className = "rows";
     ts.forEach(function (t) {
       var li = document.createElement("li");
-      var word = { done: "by " + name(t.agent) + ", " + B.clock(t.finished), retrying: "trying again at " + B.clock(t.retryAt), gave_up: "gave up", refused: "refused" }[t.state];
+      var word = { done: "by " + (t.agent ? name(t.agent) : "the board") + ", " + B.clock(t.finished), retrying: "trying again at " + B.clock(t.retryAt), gave_up: "gave up", refused: "refused" }[t.state];
       li.appendChild(btn("", function () { go("#task=" + t.id); }, "row"));
       li.firstChild.innerHTML = "<span>" + esc(t.title) + '</span><span class="muted small">' + esc(word) + "</span>";
       ul.appendChild(li);
@@ -414,34 +490,42 @@
     frag.appendChild(ul);
     return frag;
   }
+  /* A task's story: only the times the data has for it, then what his answers did (at 14:32). */
   function timelineFor(t) {
-    var d = B.detail.taskId === t.id ? B.detail : B.detailFailed.taskId === t.id ? B.detailFailed : null;
-    if (d) return d.timeline;
-    var tl = [{ at: t.created, who: t.from, what: "Created", text: "" }];
-    var a = t.agent ? B.agent(t.agent) : null;
-    if (t.state === "working") tl.push({ at: a.since, who: t.agent, what: "Picked up", text: "Attempt " + t.attempt + "." }, { at: a.lastCheckIn, who: t.agent, what: "Now", text: t.progress });
-    if (t.state === "waiting") { var n = B.needsMe.filter(function (x) { return x.taskId === t.id; })[0]; tl.push({ at: n.since, who: name(t.agent), what: "Asked you", text: n.title }); }
-    if (t.state === "queued") tl.push({ at: t.created, who: "Board", what: "Queued", text: t.progress });
-    if (t.state === "retrying") tl.push({ at: null, who: t.lastAgent, what: "Failed", text: t.error }, { at: t.retryAt, who: "Board", what: "Next try", text: "Attempt 3 of 3." });
-    if (t.state === "refused") tl.push({ at: t.finished, who: t.agent, what: "Result", text: "Written and sent." }, { at: t.finished, who: "Notebook", what: "Refused", text: t.error });
-    if (t.state === "done") tl.push({ at: t.finished, who: name(t.agent), what: "Delivered", text: t.progress });
-    if (t.state === "confirm") tl.push({ at: t.created, who: "Board", what: "Read it", text: "Waiting for you to confirm." });
-    return tl;
+    var o = B.task(t.id);
+    var d = B.detail.taskId === o.id ? B.detail : B.detailFailed.taskId === o.id ? B.detailFailed : null;
+    var tl;
+    if (d) tl = d.timeline.map(function (s) { return { at: s.at, who: s.who, what: s.what, text: s.text.replace("Moved to Needs me.", "Moved to the counter, to wait for you.") }; });
+    else {
+      tl = [{ at: o.created, who: o.from, what: "Created", text: "" }];
+      if (o.state === "working") {
+        tl.push({ at: null, who: o.agent, what: "Picked up", text: "Attempt " + o.attempt + "." }, { at: null, who: o.agent, what: "Now", text: o.progress });
+        if (o.leaseUntil) tl.push({ at: o.leaseUntil, who: "Board", what: "Lease ends", text: "Another worker may take it after this." });
+      }
+      if (o.state === "waiting") { var n = B.needsMe.filter(function (x) { return x.taskId === o.id; })[0]; tl.push({ at: n.since, who: name(o.agent), what: "Asked you", text: n.title }); }
+      if (o.state === "queued") tl.push({ at: o.created, who: "Board", what: "Queued", text: o.progress });
+      if (o.state === "retrying") tl.push({ at: null, who: o.lastAgent, what: "Failed", text: o.error }, { at: o.retryAt, who: "Board", what: "Next try", text: "Attempt 3 of 3." });
+      if (o.state === "refused") tl.push({ at: o.finished, who: o.agent, what: "Result", text: "Written and sent." }, { at: o.finished, who: "Notebook", what: "Refused", text: o.error });
+      if (o.state === "done") tl.push({ at: o.finished, who: name(o.agent), what: "Delivered", text: o.progress });
+      if (o.state === "confirm") tl.push({ at: o.created, who: "Board", what: "Read it", text: "Waiting for you to confirm." });
+    }
+    return tl.concat(t.add || []);
   }
   function taskCard(id) {
-    var t = B.task(id);
+    var t = task(id.toUpperCase());
     if (!t) return notFound(id + " is not on the board.");
     var frag = document.createDocumentFragment();
-    var stWord = { queued: "Waiting for a worker", working: "Working · " + name(t.agent), waiting: "Waiting for you", done: "Done · " + name(t.agent || ""), retrying: "Failed, trying again", gave_up: "Gave up", refused: "Refused", confirm: "Waiting for you to confirm" }[t.state];
+    var stWord = { queued: "Waiting for a worker", working: "Working · " + name(t.agent), waiting: "Waiting for you", done: "Done" + (t.agent ? " · " + name(t.agent) : ""),
+      retrying: "Failed, trying again", gave_up: "Gave up", refused: "Refused", confirm: "Waiting for you to confirm", next: "Next for " + name(t.nextAgent || ""), dropped: "Dropped" }[t.state];
     var hot = ["waiting", "gave_up", "refused", "confirm"].indexOf(t.state) >= 0;
     frag.appendChild(el('<p class="kicker' + (hot ? " hot" : "") + '">' + esc(t.id) + " · " + esc(stWord) + "</p><h2>" + esc(t.title) + "</h2>"));
     var ol = document.createElement("ol"); ol.className = "tl";
     timelineFor(t).forEach(function (s) {
-      var bad = /Failed|Gave up|Refused/.test(s.what);
+      var bad = /Failed|Gave up|Refused|Dropped|Discarded/.test(s.what);
       ol.appendChild(el('<li class="' + (bad ? "bad" : "") + '"><span class="t">' + (s.at ? B.clock(s.at) : "") + '</span><span class="w"><b>' + esc(s.what) + "</b> " + esc(s.who ? name(s.who) : "") + (s.text ? '<br><span class="muted">' + esc(s.text) + "</span>" : "") + "</span></li>").firstChild);
     });
     frag.appendChild(ol);
-    if (t.error && t.state !== "retrying") frag.appendChild(el('<p class="warn">' + esc(t.error) + "</p>"));
+    if (t.error && ["gave_up", "refused"].indexOf(t.state) >= 0) frag.appendChild(el('<p class="warn">' + esc(t.error) + "</p>"));
     var r = t.result;
     if (r && r.kind === "company") {
       var rows = r.fields.map(function (fl) { return "<tr" + (fl.problem ? ' class="bad"' : "") + "><th>" + esc(fl.label) + "</th><td>" + esc(fl.value) + "</td></tr>"; }).join("");
@@ -475,12 +559,14 @@
       return frag;
     }
     var u = c.understood;
+    if (composeState.text !== c.typed) frag.appendChild(el('<p class="mock">This mock-up always shows the same reading.</p>'));
     frag.appendChild(el('<p class="kicker">The board read it as</p><h2>' + esc(u.type) + ": " + esc(u.name) + "</h2>"));
-    frag.appendChild(el('<p class="said">“' + esc(composeState.text) + "”</p>"));
-    if (composeState.text !== c.typed) frag.appendChild(el('<p class="muted small">This mock-up always shows the same reading.</p>'));
-    frag.appendChild(el('<table class="fields"><tr><th>Watches</th><td>' + esc(u.watches) + "</td></tr><tr><th>Looking for</th><td>" + esc(u.lookingFor) +
-      "</td></tr><tr><th>Every</th><td>" + esc(u.every) + "</td></tr><tr><th>Who</th><td>" + esc(u.whoCanTakeIt) + "</td></tr><tr><th>Then</th><td>" + esc(u.delivery) + "</td></tr></table>"));
+    frag.appendChild(el('<table class="fields"><tr><th>Where</th><td>' + esc(u.watches) + "</td></tr><tr><th>How often</th><td>Every 6 hours, from 18:00</td></tr>" +
+      "<tr><th>Who</th><td>Any worker, not Vesper</td></tr></table>"));
     frag.appendChild(el('<p class="warn soft">' + esc(u.unsure) + "</p>"));
+    var more = el('<details class="more"><summary>More</summary><table class="fields"><tr><th>Looking for</th><td>' + esc(u.lookingFor) + "</td></tr><tr><th>Steps</th><td>" + esc(u.instructions) +
+      "</td></tr><tr><th>Records</th><td>" + esc(u.resultFields.join(", ")) + "</td></tr><tr><th>Who</th><td>" + esc(u.whoCanTakeIt) + "</td></tr><tr><th>Then</th><td>" + esc(u.delivery) + "</td></tr></table></details>").firstChild;
+    frag.appendChild(more);
     var row = document.createElement("div"); row.className = "acts";
     row.appendChild(btn("Confirm", function () { composeState = null; closeCard(); confirmWatch(); }, "primary"));
     row.appendChild(btn("Edit", function () { composeState.read = false; refreshCard(); }));
@@ -496,8 +582,8 @@
 
   function contentFor(route) {
     var m;
-    if ((m = /^#agent=(.+)$/.exec(route))) return { body: agentCard(decodeURIComponent(m[1])), anchor: "agent:" + decodeURIComponent(m[1]) };
-    if ((m = /^#watch=(.+)$/.exec(route))) return { body: watchCard(decodeURIComponent(m[1])), anchor: "watch:" + decodeURIComponent(m[1]) };
+    if ((m = /^#agent=(.+)$/.exec(route))) { var aid = decodeURIComponent(m[1]).toLowerCase(); return { body: agentCard(aid), anchor: "agent:" + aid }; }
+    if ((m = /^#watch=(.+)$/.exec(route))) { var wid = decodeURIComponent(m[1]).toUpperCase(); return { body: watchCard(wid), anchor: "watch:" + wid }; }
     if ((m = /^#task=(.+)$/.exec(route))) return { body: taskCard(decodeURIComponent(m[1])), wide: true };
     if (route === "#needs") return { body: needsCard(), anchor: "needs" };
     if (route === "#compose") return { body: composeCard(true), anchor: "compose" };
@@ -513,6 +599,7 @@
     current = route;
     cardBody.innerHTML = "";
     cardBody.appendChild(c.body);
+    if (notice && !previewing && route === noticeRoute) { cardBody.insertBefore(undoBar(), cardBody.firstChild); hideToast(); }
     card.classList.toggle("wide", !!c.wide);
     card.classList.toggle("mid", /^#(compose|give)/.test(route));
     var h2 = cardBody.querySelector("h2"); if (h2) h2.id = "card-title";

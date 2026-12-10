@@ -75,8 +75,16 @@ ul.facts q { display: block; margin: 2px 0; font-style: italic; }
 .compose textarea { width: 100%; font: 400 15px/1.4 var(--text); padding: 10px; border: 1.5px solid #cdbfa5; border-radius: 9px; background: #fff; color: var(--ink); resize: vertical; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-#toast { position: fixed; z-index: 20; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 10px 12px 10px 16px; display: flex; gap: 14px; align-items: center; font-size: 14px; max-width: calc(100vw - 24px); }
-#toast button { background: transparent; color: var(--sheet); border: 1.5px solid var(--sheet); border-radius: 8px; padding: 6px 12px; font: 600 14px var(--text); cursor: pointer; }
+/* what an answer did, with its undo: inside the open card, or at the top of the screen, never over a control */
+.undo { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 8px 8px 8px 14px; font-size: 14px; margin: 0 40px 12px 0; }
+.undo button { background: transparent; color: var(--sheet); border: 1.5px solid var(--sheet); border-radius: 8px; padding: 6px 12px; min-height: 36px; font: 600 14px var(--text); cursor: pointer; flex: none; }
+#toast { position: fixed; z-index: 20; left: 50%; top: 12px; transform: translateX(-50%); max-width: calc(100vw - 24px); }
+#toast .undo { margin: 0; box-shadow: 0 10px 30px -10px rgba(30, 34, 40, .5); }
+.next { margin: 4px 0 6px; padding: 6px 0 0; border-top: 1px solid #e6dcc8; }
+.next button.row { font-weight: 600; }
+.mock { background: #efe7d6; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 0 40px 10px 0 !important; }
+details.more { margin: 6px 0 2px; font-size: 14px; }
+details.more summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; min-height: 32px; }
 #toast[hidden], #card[hidden] { display: none; }
 
 /* life in the building */
@@ -84,10 +92,11 @@ ul.facts q { display: block; margin: 2px 0; font-style: italic; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 .hq-breathe { animation: breathe 3.6s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.015, .985); } }
-.hq-bounce { animation: bounce .8s ease-in-out infinite; }
-@keyframes bounce { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-3.4px); } }
-.hq-wave { animation: wave .8s ease-in-out infinite; transform-box: view-box; }
-@keyframes wave { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(16deg); } }
+/* waiting: two waves and two hops, then a rest; every 3.6 s */
+.hq-bounce { animation: bounce 3.6s ease-in-out infinite; }
+@keyframes bounce { 0%, 44%, 100% { transform: translateY(0); } 11%, 33% { transform: translateY(-3.6px); } 22% { transform: translateY(0); } }
+.hq-wave { animation: wave 3.6s ease-in-out infinite; transform-box: view-box; }
+@keyframes wave { 0%, 44%, 100% { transform: rotate(-6deg); } 11%, 33% { transform: rotate(18deg); } 22% { transform: rotate(-14deg); } }
 .hq-tapL { animation: tap .34s steps(2) infinite; }
 .hq-tapR { animation: tap .34s steps(2) infinite reverse; }
 @keyframes tap { 0% { transform: translateY(0); } 100% { transform: translateY(-1.6px); } }
@@ -105,11 +114,13 @@ ul.facts q { display: block; margin: 2px 0; font-style: italic; }
 @keyframes bb { 50% { transform: translateY(-.9px); } }
 .hq-standby { animation: standby 3s ease-in-out infinite; }
 @keyframes standby { 50% { opacity: .2; } }
-.hq-ring { animation: ring 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.hq-ring { animation: ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ring { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-.hq-bell { animation: bell .5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes bell { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
-.hq-bellwaves { animation: caret 1s steps(2) infinite; }
+/* the bell: one short ring every nine seconds */
+.hq-bell { animation: bell 9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bell { 0%, 8%, 100% { transform: rotate(0); } 1.5%, 4.5% { transform: rotate(-14deg); } 3%, 6% { transform: rotate(14deg); } }
+.hq-bellwaves { animation: bellwaves 9s steps(1) infinite; }
+@keyframes bellwaves { 0% { opacity: 1; } 8%, 100% { opacity: 0; } }
 .hq-flash { animation: flash 1s steps(2) infinite; }
 @keyframes flash { 50% { opacity: .15; } }
 .hq-flag { animation: flag 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 100% 0; }
