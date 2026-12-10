@@ -19,14 +19,14 @@
     suit: "#2b2830", suitLine: "#46414c", tie: "#16141a", leather: "#5b3a2c", leatherDark: "#432a20"
   };
   var WORKER = {
-    "001": { c: "#2a9d8f", d: "#1f7a6f", prop: "headphones" },
-    "002": { c: "#d9a521", d: "#ad8317", prop: "beanie" },
-    "003": { c: "#f2a2bd", d: "#c97b97", prop: "glasses" },
-    "004": { c: "#6cb4e4", d: "#4c8fbd", prop: "pencil" },
-    "005": { c: "#b49ad8", d: "#8f76b5", prop: "mug" },
-    "006": { c: "#6aaa4b", d: "#4f8737", prop: "scarf" },
-    "007": { c: "#9c9a94", d: "#787670", prop: "cap" },
-    "vesper": { c: "#2b2830", d: "#16141a", prop: "suit" }
+    "001": { c: "#2a9d8f", d: "#1f7a6f", prop: "headphones", head: ["headphones"] },
+    "002": { c: "#d9a521", d: "#ad8317", prop: "beanie", head: ["beanie"] },
+    "003": { c: "#f2a2bd", d: "#c97b97", prop: "glasses", head: ["glasses"] },
+    "004": { c: "#6cb4e4", d: "#4c8fbd", prop: "pencil", head: ["visor", "pencil"] },
+    "005": { c: "#b49ad8", d: "#8f76b5", prop: "mug", head: ["bow"] },
+    "006": { c: "#6aaa4b", d: "#4f8737", prop: "scarf", head: ["sprout"] },
+    "007": { c: "#9c9a94", d: "#787670", prop: "cap", head: ["cap"] },
+    "vesper": { c: "#2b2830", d: "#16141a", prop: "suit", head: [] }
   };
 
   var uid = 0;
@@ -39,7 +39,7 @@
   /* ---------- pieces in the seat's local frame (table towards -y) ---------- */
 
   function chair(w, vesper, pos, rotDeg, empty) {
-    var t = "translate(" + pos[0] + " " + pos[1] + ") rotate(" + rotDeg + ")";
+    var t = "translate(" + pos[0] + " " + pos[1] + ") rotate(" + rotDeg + ")" + (vesper ? " scale(1.25)" : "");
     if (vesper) {
       return '<g transform="' + t + '">' +
         '<rect x="-27" y="-15" width="54" height="40" rx="11" fill="' + C.leatherDark + '"/>' +
@@ -65,7 +65,7 @@
   }
 
   function chairShadow(vesper, pos, rotDeg, sh) {
-    var t = "translate(" + f(pos[0] + sh[0]) + " " + f(pos[1] + sh[1]) + ") rotate(" + rotDeg + ")";
+    var t = "translate(" + f(pos[0] + sh[0]) + " " + f(pos[1] + sh[1]) + ") rotate(" + rotDeg + ")" + (vesper ? " scale(1.25)" : "");
     return vesper
       ? '<g transform="' + t + '" fill="' + C.shadow + '"><rect x="-44" y="-15" width="88" height="40" rx="11"/><path d="M-44 -6 Q-46 18 -38 34 Q0 46 38 34 Q46 18 44 -6Z"/></g>'
       : '<g transform="' + t + '" fill="' + C.shadow + '"><rect x="-23" y="-13" width="46" height="40" rx="10"/></g>';
@@ -116,7 +116,7 @@
 
   function placeCard(w, label, p) {
     var wide = label.length > 3;
-    var cw = wide ? 32 : 24;
+    var cw = wide ? 32 : label ? 24 : 16;
     return '<g transform="translate(' + f(p[0]) + ' ' + f(p[1]) + ')">' +
       '<rect x="' + (-cw / 2 + 1.2) + '" y="-4.8" width="' + cw + '" height="11" rx="1.5" fill="' + C.shadow + '"/>' +
       '<rect x="' + (-cw / 2) + '" y="-6" width="' + cw + '" height="11" rx="1.5" fill="' + C.cream + '" stroke="' + C.ink + '" stroke-width=".8"/>' +
@@ -169,21 +169,33 @@
   function propOnHead(prop, w) {
     switch (prop) {
       case "headphones":
-        return '<path d="M-21 -3 C-21 -27 21 -27 21 -3" fill="none" stroke="' + C.ink + '" stroke-width="3.2"/>' +
-          '<rect x="-25.5" y="-9" width="7" height="13" rx="3.5" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.3"/>' +
-          '<rect x="18.5" y="-9" width="7" height="13" rx="3.5" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.3"/>';
+        return '<path d="M-22 -3 C-22 -28 22 -28 22 -3" fill="none" stroke="' + C.ink + '" stroke-width="3.6"/>' +
+          '<rect x="-30" y="-11" width="10" height="17" rx="5" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.5"/>' +
+          '<rect x="20" y="-11" width="10" height="17" rx="5" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.5"/>';
       case "beanie":
         return '<path d="M-19.5 -9 C-18 -24 18 -24 19.5 -9 Q0 -12 -19.5 -9Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.4"/>' +
           '<path d="M-19 -9.5 Q0 -13 19 -9.5" fill="none" stroke="' + w.d + '" stroke-width="2.4"/>' +
           '<g stroke="' + w.d + '" stroke-width="1"><path d="M-8 -14 l-1 -6"/><path d="M0 -14.5 v-6"/><path d="M8 -14 l1 -6"/></g>' +
-          '<circle cx="0" cy="-22" r="4.6" fill="#f0cf6e" stroke="' + C.ink + '" stroke-width="1.2"/>';
+          '<circle cx="0" cy="-26" r="6.6" fill="#f0cf6e" stroke="' + C.ink + '" stroke-width="1.4"/>';
       case "glasses":
-        return '<g fill="none" stroke="' + C.ink + '" stroke-width="1.4"><circle cx="-7" cy="-4" r="5"/><circle cx="7" cy="-4" r="5"/><path d="M-2 -4.5 q2 -1.6 4 0"/><path d="M-12 -5 l-8 -2"/><path d="M12 -5 l8 -2"/></g>';
+        return '<g fill="rgba(255,255,255,.35)" stroke="' + C.ink + '" stroke-width="2.2"><circle cx="-8" cy="-4" r="7"/><circle cx="8" cy="-4" r="7"/></g>' +
+          '<g fill="none" stroke="' + C.ink + '" stroke-width="2.2" stroke-linecap="round"><path d="M-1.5 -5 q1.5 -1.6 3 0"/><path d="M-15 -6 l11 -3" transform="translate(-11 0)"/><path d="M15 -6 l-11 -3" transform="translate(11 0)"/></g>';
       case "pencil":
         return '<g transform="translate(15 -13) rotate(-40)">' +
           '<rect x="-12" y="-2.2" width="20" height="4.4" fill="#f4c34b" stroke="' + C.ink + '" stroke-width="1"/>' +
           '<rect x="-15" y="-2.2" width="3.5" height="4.4" rx="1" fill="#ec8f9b" stroke="' + C.ink + '" stroke-width="1"/>' +
           '<path d="M8 -2.2 L13 0 L8 2.2Z" fill="#e8cfa6" stroke="' + C.ink + '" stroke-width="1"/><path d="M11.4 -.7 L13 0 L11.4 .7Z" fill="' + C.ink + '"/></g>';
+      case "visor":
+        return '<path d="M-20 -8 Q0 -16 20 -8 L22 -12 Q0 -22 -22 -12Z" fill="' + w.d + '" stroke="' + C.ink + '" stroke-width="1.3"/>' +
+          '<path d="M-14 -13 Q0 -36 14 -13 Q0 -19 -14 -13Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.5"/>';
+      case "bow":
+        return '<g transform="translate(13 -17) rotate(18)">' +
+          '<path d="M0 0 L-13 -8 Q-16 0 -13 8Z M0 0 L13 -8 Q16 0 13 8Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<circle r="3.6" fill="' + w.d + '" stroke="' + C.ink + '" stroke-width="1.4"/></g>';
+      case "sprout":
+        return '<path d="M0 -19 Q1 -25 0 -30" fill="none" stroke="' + w.d + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M0 -29 Q-12 -38 -16 -28 Q-8 -24 0 -29Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.4"/>' +
+          '<path d="M0 -29 Q11 -40 16 -31 Q9 -25 0 -29Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.4"/>';
       case "cap":
         return '<path d="M-17 -10 C-16 -24 16 -24 17 -10 Q0 -13 -17 -10Z" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.4"/>' +
           '<path d="M6 -12 Q19 -16 22 -8 Q14 -8 6 -9Z" fill="' + w.d + '" stroke="' + C.ink + '" stroke-width="1.3"/>' +
@@ -227,19 +239,20 @@
       out += '<rect x="-13" y="' + by + '" width="26" height="11" rx="3.5" fill="' + w.c + '" stroke="' + C.ink + '" stroke-width="1.1"/>' +
         '<text x="0" y="' + (by + 8.6) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="' + C.ink + '" font-family="DM Sans, system-ui, sans-serif">' + o.label + '</text>';
     }
-    if (s !== "asleep" || w.prop !== "glasses") out += propOnHead(w.prop, w);
-    else out += '<g transform="translate(0 2) rotate(8)">' + propOnHead("glasses", w) + '</g>';
+    (w.head || []).forEach(function (h) {
+      out += (s === "asleep" && h === "glasses") ? '<g transform="translate(0 2) rotate(8)">' + propOnHead(h, w) + '</g>' : propOnHead(h, w);
+    });
     out += '</g></g>';
     return out;
   }
 
   function zs(begin) {
-    var out = '<g font-family="DM Sans, system-ui, sans-serif" font-weight="800" fill="' + C.cream + '" stroke="' + C.ink + '" stroke-width="2.6" paint-order="stroke">';
+    var out = '<g fill="none" stroke-linecap="round" stroke-linejoin="round">';
     [0, 1.2, 2.4].forEach(function (d, i) {
-      var b = (begin + d) + "s";
-      out += '<text x="0" y="0" font-size="' + (14 + i * 4) + '" opacity="0">z' +
+      var b = (begin + d) + "s", z = 9 + i * 3, zp = "M0 " + -z + " h" + z * .8 + " L0 0 h" + z * .8;
+      out += '<g opacity="0"><path d="' + zp + '" stroke="' + C.ink + '" stroke-width="5.4"/><path d="' + zp + '" stroke="' + C.cream + '" stroke-width="2.6"/>' +
         '<animateTransform attributeName="transform" type="translate" values="0 0;11 -14;22 -32" dur="3.6s" begin="' + b + '" repeatCount="indefinite"/>' +
-        '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.7;1" dur="3.6s" begin="' + b + '" repeatCount="indefinite"/></text>';
+        '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.7;1" dur="3.6s" begin="' + b + '" repeatCount="indefinite"/></g>';
     });
     return out + '</g>';
   }
@@ -274,7 +287,7 @@
     var w = WORKER[id];
     var R = opts.rot || 0;
     var sh = rot(3, 4, -R);           /* shadows fall down-right on screen whatever the seat's turn */
-    var sc = vesper ? 1.2 : 1;
+    var sc = vesper ? 1.3 : 1;
     var pose = {
       working: { chair: [0, -8], cr: 0, body: [0, -18] },
       asleep: { chair: [0, 9], cr: 0, body: [0, 12] },
@@ -283,7 +296,7 @@
     }[state];
     if (vesper) {
       pose = JSON.parse(JSON.stringify(pose));
-      if (state === "waiting") { pose.chair = [0, 10]; pose.cr = 0; pose.body = [0, 8]; }
+      if (state === "waiting") { pose.chair = [0, 12]; pose.cr = 0; pose.body = [0, 8]; }
       else { pose.chair[1] += 4; if (pose.body) pose.body[1] += 4; }
     }
     var blink = opts.blink != null ? opts.blink : (parseInt(id, 10) || 3) * .55;
@@ -323,7 +336,7 @@
     var up = "";
     var cardP = rot(vesper ? 34 : 29, vesper ? -50 : -44, R);
     if (w.prop === "mug") up += mug(rot(-30, -46, R), state === "working");
-    up += placeCard(w, vesper ? "Vesper" : id, cardP);
+    up += placeCard(w, vesper ? "Vesper" : (state === "offline" ? id : ""), cardP);
     if (pose.body) {
       var bp = rot(pose.body[0], pose.body[1], R);
       var tilt = state === "asleep" ? -12 : state === "waiting" ? 0 : 0;
