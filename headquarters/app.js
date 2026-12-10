@@ -624,6 +624,13 @@
     var y = r.top + r.height / 2 - ch / 2; y = Math.max(m, Math.min(vh - ch - m, y));
     card.style.left = Math.round(x) + "px"; card.style.top = Math.round(y) + "px";
   }
+  /* a card that grows (its "More" opened) must stay inside the window */
+  function keepCardInView() {
+    if (card.hidden || card.classList.contains("sheet") || !card.style.top) return;
+    var r = card.getBoundingClientRect(), vh = window.innerHeight, m = 12;
+    if (r.bottom > vh - m) card.style.top = Math.max(m, Math.round(vh - r.height - m)) + "px";
+  }
+  card.addEventListener("toggle", keepCardInView, true);
   function closeCardUI() {
     card.hidden = true; current = null; previewing = false; draftOpen = false; composeState = null;
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
