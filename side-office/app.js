@@ -24,7 +24,7 @@
 
   var STATE_WORDS = { working: "working", asleep: "asleep", waiting: "waiting for you", offline: "not connected" };
   var TASK_WORDS = {
-    queued: "Waiting for a worker", working: "Being worked on", waiting: "Waiting for you", done: "Done",
+    queued: "Waiting for a worker", working: "Being worked on", watching: "Running as a watch", dropped: "Dropped", waiting: "Waiting for you", done: "Done",
     retrying: "Failed, will be tried again", gave_up: "Gave up", refused: "Refused where it was sent", confirm: "Waiting for you to confirm"
   };
 
@@ -40,9 +40,9 @@
     }
     if (sp.kind === "watch") {
       var w = watch(sp.id);
-      return "Watch " + w.id + ", " + w.name + ": " + (w.health === "ok" ? "running" : w.health === "late" ? "late, a run unclaimed for " + B.dur(Date.parse(B.now) - Date.parse(w.waitingSince)) : "not started");
+      return "Watch " + w.id + ", " + w.name + ": " + (w.health === "gone" ? "discarded" : w.health === "ok" ? "running" : w.health === "late" ? "late, a run unclaimed for " + B.dur(Date.parse(B.now) - Date.parse(w.waitingSince)) : "not started");
     }
-    if (sp.kind === "task") { var t = task(sp.id); return "Parcel waiting for a worker: " + t.title; }
+    if (sp.kind === "task") { var t = task(sp.id), f = t["for"]; return "Parcel waiting for " + (f === "workers" ? "a worker" : nm(f)) + ": " + t.title; }
     if (sp.kind === "needs") return S.needs.length ? S.needs.length + (S.needs.length === 1 ? " thing needs" : " things need") + " you" : "Nothing needs you";
     if (sp.kind === "compose") return "Give work";
     if (sp.kind === "cabinet") return "Finished and failed work";
@@ -152,11 +152,13 @@
     var w = watch(id);
     if (!w) return null;
     var h = '<h2>' + esc(w.name) + '</h2><p>' + esc(w.what) + ', every ' + esc(w.every) + '. ' + esc(w.then) + '</p>';
+    if (w.health === "gone") return '<h2>' + esc(w.name) + '</h2><p>Discarded. The box is taken down.</p><div class="acts"><button type="button" class="btn" data-open="task=T-0423">Open the job</button></div>';
     if (w.health === "late") h += '<p class="warn">' + esc(w.warning) + '</p>';
     else if (w.health === "paused") h += '<p class="when">' + esc(w.lastFound) + '</p>';
     else h += '<p class="when">Last ran ' + esc(ago(w.lastRun)) + '. ' + esc(w.lastFound) + '</p>';
     if (w.health === "paused" && need("N-5")) h += '<div class="acts"><button type="button" class="btn go" data-answer="N-5" data-opt="Confirm">Confirm and start</button></div>';
     else if (w.health === "ok" && w.nextRun) h += '<p class="when">Next run ' + esc(B.day(w.nextRun)) + ' at ' + esc(B.clock(w.nextRun)) + '.</p>';
+    if (w.id === "W-04" && task("T-0423")) h += '<div class="acts"><button type="button" class="btn" data-open="task=T-0423">Open the job</button></div>';
     return h;
   }
 
@@ -175,15 +177,19 @@
   }
 
   function timelineFor(t) {
-    var d = B.detail.taskId === t.id ? B.detail : B.detailFailed.taskId === t.id ? B.detailFailed : null;
-    if (d) return d.timeline.map(function (e) {
+    var d = B.detail.taskId === t.id ? B.detail : B.detailFailed.taskId === t.id ? B.detailFailed : null, out;
+    if (d) out = d.timeline.map(function (e) {
       var cls = /Failed|Gave up/.test(e.what) ? "bad" : /Delivered|Result/.test(e.what) ? "good" : "";
       return { at: e.at, what: e.what, text: e.text, cls: cls };
     });
-    var out = [{ at: t.created, what: "Created", text: "From " + t.from + "." }];
-    if (t.agent && t.state !== "confirm") out.push({ at: t.state === "done" || t.state === "refused" ? null : S.agents[t.agent] && S.agents[t.agent].since, what: "Picked up", text: "By " + nm(t.agent) + (t.attempt > 1 ? ", attempt " + t.attempt : "") + "." });
-    if (t.finished) out.push({ at: t.finished, what: t.state === "refused" ? "Refused" : "Delivered", text: t.progress, cls: t.state === "refused" ? "bad" : "good" });
-    else out.push({ at: null, what: "Now", text: t.progress, cls: /retrying|gave_up/.test(t.state) ? "bad" : "" });
+    else {
+      out = [{ at: t.created, what: "Created", text: "From " + t.from + "." }];
+      var by = t.agent || t.lastAgent;
+      if (by && t.attempt > 0) out.push({ what: "Picked up", text: "By " + nm(by) + (t.attempt > 1 ? ", attempt " + t.attempt : "") + "." });
+      if (t.finished) out.push({ at: t.finished, what: (t.log ? "Refused" : t.state === "refused" ? "Refused" : "Delivered"), text: t.log ? (t.error || B.task(t.id).error || "") : t.progress, cls: t.state === "refused" || t.log ? "bad" : "good" });
+    }
+    (t.log || []).forEach(function (e) { out.push({ what: e.what, text: e.text }); });
+    if (!t.finished || t.log) out.push({ at: t.retryAt && t.state === "retrying" ? t.retryAt : null, what: t.state === "retrying" ? "Next try" : "Now", text: t.progress, cls: /retrying|gave_up|dropped/.test(t.state) ? "bad" : t.state === "done" ? "good" : "" });
     return out;
   }
 
@@ -211,18 +217,38 @@
 
   function cabinetCard() {
     var done = S.tasks.filter(function (t) { return t.state === "done"; });
-    var bad = S.tasks.filter(function (t) { return /retrying|gave_up|refused/.test(t.state); });
-    var row = function (t) { return '<button type="button" class="row" data-open="task=' + t.id + '"><span>' + esc(t.title) + '</span><span class="st' + (t.state === "done" ? "" : " bad") + '">' + esc(t.state === "done" ? B.clock(t.finished) : TASK_WORDS[t.state]) + '</span></button>'; };
+    var bad = S.tasks.filter(function (t) { return /retrying|gave_up|refused|dropped/.test(t.state); });
+    var row = function (t) { return '<button type="button" class="row" data-open="task=' + t.id + '"><span>' + esc(t.title) + '</span><span class="st' + (t.state === "done" ? "" : " bad") + '">' + esc(t.state === "done" ? (t.log ? "Sent" : B.clock(t.finished)) : TASK_WORDS[t.state]) + '</span></button>'; };
     return '<h2>The filing cabinet</h2><div class="list"><h3>Finished</h3>' + done.map(row).join("") + '<h3>Failed</h3>' + bad.map(row).join("") + '</div>';
   }
 
   /* ---------- Answers ---------- */
+  /* Each answer puts its task somewhere in the room: back at a desk, in the pigeonholes, in the cabinet, or on the wall. */
+  function log(t, o) { (t.log = t.log || []).push({ what: "You answered", text: o + "." }); }
   var THEN = {
-    "N-1": function (o) { var a = S.agents["004"]; a.state = "working"; a.since = B.now; a.now = o === "Research both" ? "Researching both companies called Orrin." : "Researching " + o + "."; var t = task("T-0415"); t.state = "working"; t.progress = a.now; },
-    "N-2": function (o) { var a = S.agents.vesper; a.state = "working"; a.since = B.now; a.now = "Putting " + o + " into the reply to Ines Marchetti and sending it from your account."; var t = task("T-0412"); t.state = "working"; t.progress = a.now; },
-    "N-3": function (o) { var t = task("T-0409"); if (o === "Try again") { t.state = "retrying"; t.progress = "Offered to the workers again."; } else if (o === "Give it to Vesper") { t.state = "queued"; t["for"] = "vesper"; t.progress = "Given to Vesper, which can sign in as you."; t.state = "working"; t.agent = "vesper"; } else { t.progress = "Dropped."; } },
-    "N-4": function (o) { var t = task("T-0414"); if (o === "Send it back to 003") { t.state = "working"; t.progress = "Sent back to 003."; } else { t.state = "done"; t.progress = o === "Send it as 50" ? "Delivered with headcount 50." : "Delivered without headcount."; } },
-    "N-5": function () { var w = watch("W-04"); w.health = "ok"; w.lastFound = "Started. Nothing checked yet."; w.lastRun = null; w.nextRun = "2026-12-09T18:00:00-06:00"; var t = task("T-0423"); t.state = "working"; t.progress = "Watch started. First check at 18:00."; },
+    "N-1": function (o) { var a = S.agents["004"]; a.state = "working"; a.since = B.now; a.now = o === "Research both" ? "Researching both companies called Orrin." : "Researching " + o + "."; var t = task("T-0415"); t.state = "working"; t.progress = a.now; log(t, o); },
+    "N-2": function (o) { var a = S.agents.vesper; a.state = "working"; a.since = B.now; a.now = "Putting " + o + " into the reply to Ines Marchetti and sending it from your account."; var t = task("T-0412"); t.state = "working"; t.progress = a.now; log(t, o); },
+    "N-3": function (o) {
+      var t = task("T-0409"); log(t, o);
+      if (o === "Try again") { t.state = "queued"; t.progress = "Offered to the workers again."; }
+      else if (o === "Give it to Vesper") { t.state = "queued"; t["for"] = "vesper"; t.progress = "Waiting for Vesper, which can sign in as you. It takes it after the Marchetti reply."; }
+      else { t.state = "dropped"; t.progress = "Dropped by you."; }
+    },
+    "N-4": function (o) {
+      var t = task("T-0414"); log(t, o);
+      if (o === "Send it back to 003") { t.state = "queued"; t["for"] = "003"; t.progress = "Waiting for 003 to fix the headcount."; }
+      else {
+        t.state = "done"; t.error = null;
+        t.result.fields = t.result.fields.filter(function (f) { return f.label !== "Headcount" || o === "Send it as 50"; }).map(function (f) { return f.label === "Headcount" ? { label: "Headcount", value: "50" } : f; });
+        t.progress = o === "Send it as 50" ? "Delivered with headcount 50." : "Delivered without headcount.";
+      }
+    },
+    "N-5": function (o) {
+      var w = watch("W-04"), t = task("T-0423"); log(t, o);
+      if (o === "Discard") { w.health = "gone"; t.state = "dropped"; t.progress = "Discarded by you."; return; }
+      w.health = "ok"; w.lastFound = "Started. Nothing checked yet."; w.nextRun = "2026-12-09T18:00:00-06:00";
+      t.state = "watching"; t.progress = "Running as watch W-04. First check at 18:00.";
+    }
   };
   function snapshot() { return JSON.stringify(S); }
   function resolve(id, opt) {

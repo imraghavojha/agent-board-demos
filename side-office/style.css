@@ -11,6 +11,9 @@ body { overflow-x: hidden; }
 #dock > svg { pointer-events: none; }
 .spot { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; border-radius: 12px; }
 .spot:hover { background: rgba(246, 238, 219, .06); }
+.spot[data-kind="compose"] { border-radius: 14px; }
+.spot[data-kind="compose"]:hover, .spot[data-kind="compose"]:focus-visible { background: rgba(244, 197, 66, .16); box-shadow: 0 0 0 4px rgba(244, 197, 66, .85); outline: none; }
+.spot[data-kind="needs"]:hover { background: rgba(224, 72, 42, .10); }
 .spot:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
 a.spot { display: block; }
 

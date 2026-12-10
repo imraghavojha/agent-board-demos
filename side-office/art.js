@@ -46,14 +46,15 @@
       (who === "vesper" ? '<circle cx="' + x2 + '" cy="' + y2 + '" r="5" fill="' + C.body + '" ' + INK + ' stroke-width="2"/>' : '') + '</g>';
   }
 
-  var BODY = "M-32,-7 C-35,-38 -21,-68 0,-68 C21,-68 35,-38 32,-7 C31,0.5 17,2.5 0,2.5 C-17,2.5 -31,0.5 -32,-7Z";
+  var BODY = "M-36,-9 C-38,-40 -21,-62 0,-62 C21,-62 38,-40 36,-9 C35,0 19,2.5 0,2.5 C-19,2.5 -35,0 -36,-9Z";
 
   function face(look, mood) {
     var s = "", fr = look === "front";
     var ex = fr ? [-9, 9] : [4, 20], mx = fr ? 0 : 12;
     var ch = fr ? [[-18, 4], [18, 4]] : [[-4, 4.4], [27, 3]];
-    s += '<ellipse cx="' + ch[0][0] + '" cy="-32" rx="' + ch[0][1] + '" ry="2.5" fill="' + C.cheek + '"/>';
-    s += '<ellipse cx="' + ch[1][0] + '" cy="-32" rx="' + ch[1][1] + '" ry="2.3" fill="' + C.cheek + '"/>';
+    var sq = mood === "asleep" ? 1.5 : 1;
+    s += '<ellipse cx="' + ch[0][0] + '" cy="-32" rx="' + ch[0][1] * sq + '" ry="2.5" fill="' + C.cheek + '"/>';
+    s += '<ellipse cx="' + ch[1][0] + '" cy="-31" rx="' + ch[1][1] * sq + '" ry="2.3" fill="' + C.cheek + '"/>';
     if (mood === "asleep") {
       s += '<path d="M' + (ex[0] - 3.6) + ',-40 Q' + ex[0] + ',-36.2 ' + (ex[0] + 3.6) + ',-40" fill="none" ' + INK + ' stroke-width="2" stroke-linecap="round"/>';
       s += '<path d="M' + (ex[1] - 3.2) + ',-40 Q' + ex[1] + ',-36.6 ' + (ex[1] + 3.2) + ',-40" fill="none" ' + INK + ' stroke-width="2" stroke-linecap="round"/>';
@@ -73,7 +74,7 @@
 
   /* The jersey carries the last digit, large; the desk plate carries the full number. */
   function digit(num, x, y) {
-    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" class="num" font-size="23" fill="' + C.cream + '" ' + INK + ' stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + num.slice(2) + '</text>';
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" class="num" font-size="21" fill="' + C.cream + '" ' + INK + ' stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + num.slice(2) + '</text>';
   }
 
   function outfit(who, look) {
@@ -81,18 +82,18 @@
     var s = '<clipPath id="' + cid + '"><path d="' + BODY + '"/></clipPath><g clip-path="url(#' + cid + ')">';
     var cx = fr ? 0 : 9;
     if (who === "vesper") {
-      s += '<path d="M-40,-23 Q0,-30 40,-23 L40,8 L-40,8Z" fill="' + C.suit + '"/>';
-      s += '<path d="M' + (cx - 8) + ',-27 L' + (cx + 8) + ',-27 L' + cx + ',-7Z" fill="' + C.shirt + '" ' + INK + ' stroke-width="1.2"/>';
-      s += '<path d="M' + (cx - 2.3) + ',-26 L' + (cx + 2.3) + ',-26 L' + (cx + 2.9) + ',-13 L' + cx + ',-8.5 L' + (cx - 2.9) + ',-13Z" fill="' + C.ink + '"/>';
-      s += '<path d="M' + (cx - 9) + ',-26 L' + (cx - 1.5) + ',-7 M' + (cx + 9) + ',-26 L' + (cx + 1.5) + ',-7" stroke="' + C.suitLine + '" stroke-width="1.6" fill="none"/>';
-      s += '<path d="M' + (cx - 21) + ',-17 l7,0 l-1,4 l-5,0Z" fill="' + C.shirt + '"/>';
+      s += '<path d="M-40,-19 Q0,-26 40,-19 L40,8 L-40,8Z" fill="' + C.suit + '"/>';
+      s += '<path d="M' + (cx - 8) + ',-24 L' + (cx + 8) + ',-24 L' + cx + ',-5Z" fill="' + C.shirt + '" ' + INK + ' stroke-width="1.2"/>';
+      s += '<path d="M' + (cx - 2.3) + ',-23 L' + (cx + 2.3) + ',-23 L' + (cx + 2.9) + ',-11 L' + cx + ',-6.5 L' + (cx - 2.9) + ',-11Z" fill="' + C.ink + '"/>';
+      s += '<path d="M' + (cx - 9) + ',-23 L' + (cx - 1.5) + ',-5 M' + (cx + 9) + ',-23 L' + (cx + 1.5) + ',-5" stroke="' + C.suitLine + '" stroke-width="1.6" fill="none"/>';
+      s += '<path d="M' + (cx - 23) + ',-14 l7,0 l-1,4 l-5,0Z" fill="' + C.shirt + '"/>';
       s += '<circle cx="' + cx + '" cy="-3" r="1.3" fill="' + C.suitLine + '"/>';
     } else {
       var w = WORKERS[who];
-      s += '<path d="M-40,-21 Q0,-30 40,-21 L40,8 L-40,8Z" fill="' + w.col + '"/>';
-      s += '<path d="M' + (cx - 7) + ',-26.5 Q' + cx + ',-19 ' + (cx + 7) + ',-26.5" fill="' + C.body + '" ' + INK + ' stroke-width="1.4"/>';
-      s += '<path d="M-40,-21 Q0,-30 40,-21" fill="none" ' + INK + ' stroke-width="1.6"/>';
-      s += digit(who, fr ? 0 : -6, -1);
+      s += '<path d="M-40,-17 Q0,-26 40,-17 L40,8 L-40,8Z" fill="' + w.col + '"/>';
+      s += '<path d="M' + (cx - 7) + ',-22.5 Q' + cx + ',-15 ' + (cx + 7) + ',-22.5" fill="' + C.body + '" ' + INK + ' stroke-width="1.4"/>';
+      s += '<path d="M-40,-17 Q0,-26 40,-17" fill="none" ' + INK + ' stroke-width="1.6"/>';
+      s += digit(who, fr ? 0 : -8, 1);
     }
     return s + '</g>';
   }
@@ -155,8 +156,8 @@
       ? '<ellipse cx="-13" cy="2" rx="9" ry="5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/><ellipse cx="13" cy="2" rx="9" ry="5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/>'
       : '<ellipse cx="27" cy="1" rx="8" ry="4.8" fill="' + C.bodyShade + '" ' + INK + ' stroke-width="2.2"/><ellipse cx="18" cy="3.5" rx="8.5" ry="5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/>';
     return feet + '<path d="' + BODY + '" fill="' + C.body + '" ' + INK + ' stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M-24,-12 C-29,-32 -23,-50 -13,-59" fill="none" stroke="' + C.bodyShade + '" stroke-width="5" stroke-linecap="round" opacity=".85"/>' +
-      outfit(who, look) + face(look, mood) + prop(who, look);
+      '<path d="M-28,-12 C-33,-30 -27,-46 -16,-54" fill="none" stroke="' + C.bodyShade + '" stroke-width="5" stroke-linecap="round" opacity=".85"/>' +
+      outfit(who, look) + '<g transform="translate(0,6)">' + face(look, mood) + prop(who, look) + '</g>';
   }
 
   /* pose: "type" seated at the desk, side-on, face turned to us, mittens on the keys
@@ -166,29 +167,27 @@
   function creature(who, pose) {
     var s = "";
     if (pose === "type") {
-      s += arm(who, 25, -22, 38, -33, "tap-b");
+      s += arm(who, 28, -20, 37, -27, "tap-b");
       s += '<g class="breathe">' + core(who, "side", "") + '</g>';
-      s += arm(who, 23, -15, 40, -30, "tap-a");
+      s += arm(who, 27, -13, 38, -24, "tap-a");
     } else if (pose === "sleep") {
-      s += '<g class="sleepy">' + arm(who, 34, -32, 56, -33) +
-        '<g transform="translate(26,0) rotate(30) scale(1.04,.95) translate(-26,0)">' + core(who, "side", "asleep") + '</g>' +
-        arm(who, 30, -20, 46, -31) + '</g>';
+      /* the round body stays on the stool and settles forward; the desk top (drawn over it by the bay) takes its chin */
+      s += '<g class="sleepy"><g transform="rotate(13 32 0) scale(1.08,.86)">' + core(who, "side", "asleep") + '</g></g>';
     } else if (pose === "call") {
+      var sl = who === "vesper" ? C.suit : C.body;
       var land = '<path class="land" d="M-30,14 l-9,0 M30,14 l9,0 M-24,19 l-6,3 M24,19 l6,3" ' + INK + ' stroke-width="2.4" stroke-linecap="round"/>';
       s += land + '<g class="bounce">';
-      s += '<path d="M-9,0 L-9,10 M9,0 L9,10" ' + INK + ' stroke-width="12" stroke-linecap="round"/><path d="M-9,0 L-9,10 M9,0 L9,10" stroke="' + C.body + '" stroke-width="7.4" stroke-linecap="round"/>';
+      s += '<path d="M-10,0 L-10,9 M10,0 L10,9" ' + INK + ' stroke-width="12" stroke-linecap="round"/><path d="M-10,0 L-10,9 M10,0 L10,9" stroke="' + C.body + '" stroke-width="7.4" stroke-linecap="round"/>';
+      s += '<path class="whoosh" d="M-48,-50 q-7,14 0,28 M-56,-44 q-5,9 0,17 M48,-50 q7,14 0,28 M56,-44 q5,9 0,17" fill="none" stroke="' + C.cream + '" stroke-width="2.6" stroke-linecap="round"/>';
+      s += '<g class="wave">' + limb(-33, -50, -30, -74, 11, sl) + limb(33, -50, 30, -74, 11, sl) +
+        '<g transform="translate(0,-88) rotate(-3)"><rect x="-32" y="-15" width="64" height="30" rx="2" fill="' + C.red + '" ' + INK + ' stroke-width="2.6"/>' +
+        '<path d="M-22,-6 L22,-6 M-22,1 L16,1 M-22,8 L8,8" stroke="' + C.cream + '" stroke-width="2.6" stroke-linecap="round"/></g></g>';
       s += '<g transform="translate(0,-8)">' + core(who, "front", "call") + '</g>';
-      s += '<path class="whoosh" d="M-44,-58 q-7,14 0,28 M-52,-52 q-5,9 0,17 M44,-58 q7,14 0,28 M52,-52 q5,9 0,17" fill="none" stroke="' + C.cream + '" stroke-width="2.6" stroke-linecap="round"/>';
-      var arms = limb(-29, -44, -27, -80, 11, C.body) + limb(29, -44, 27, -80, 11, C.body);
-      if (who === "vesper") arms += limb(-29, -44, -28, -62, 11, C.suit) + limb(29, -44, 28, -62, 11, C.suit);
-      s += '<g class="wave">' + arms +
-        '<g transform="translate(0,-92) rotate(-3)"><rect x="-31" y="-15" width="62" height="30" rx="2" fill="' + C.red + '" ' + INK + ' stroke-width="2.6"/>' +
-        '<path d="M-21,-6 L21,-6 M-21,1 L15,1 M-21,8 L7,8" stroke="' + C.cream + '" stroke-width="2.6" stroke-linecap="round"/></g>' +
-        '<circle cx="-27" cy="-81" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/><circle cx="27" cy="-81" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/>' +
-        '<path class="flick" d="M-40,-114 l-6,-7 M0,-118 l0,-9 M40,-114 l6,-7 M-46,-94 l-9,0 M46,-94 l9,0" stroke="' + C.red + '" stroke-width="3.2" stroke-linecap="round"/>' +
-        '</g></g>';
+      s += '<g class="wave"><circle cx="-30" cy="-75" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/><circle cx="30" cy="-75" r="6.5" fill="' + C.body + '" ' + INK + ' stroke-width="2.2"/>' +
+        '<path class="flick" d="M-42,-110 l-6,-7 M0,-114 l0,-9 M42,-110 l6,-7 M-48,-90 l-9,0 M48,-90 l9,0" stroke="' + C.red + '" stroke-width="3.2" stroke-linecap="round"/></g>';
+      s += '</g>';
     } else {
-      s += '<g class="breathe">' + core(who, "front", "") + arm(who, -28, -22, -33, -8) + arm(who, 28, -22, 33, -8) + '</g>';
+      s += '<g class="breathe">' + core(who, "front", "") + arm(who, -33, -18, -39, -8) + arm(who, 33, -18, 39, -8) + '</g>';
     }
     return s;
   }
@@ -216,11 +215,11 @@
     return s + '</g></g>';
   }
 
-  function monitor(x, y, state, k) {
-    k = k || 1;
+  function monitor(x, y, state, k, body) {
+    k = k || 1; var mc = body || C.monitor;
     var w = 36 * k, h = 38 * k, s = "", sx = x + 5 * k, sy = y + 5 * k, sw = w - 10 * k, sh = h - 15 * k;
-    s += '<rect x="' + (x + 8 * k) + '" y="' + (y + h) + '" width="' + (w - 16 * k) + '" height="3" fill="' + C.monitor + '" ' + INK + ' stroke-width="1.6"/>';
-    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + C.monitor + '" ' + INK + ' stroke-width="2.2"/>';
+    s += '<rect x="' + (x + 8 * k) + '" y="' + (y + h) + '" width="' + (w - 16 * k) + '" height="3" fill="' + mc + '" ' + INK + ' stroke-width="1.6"/>';
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + mc + '" ' + INK + ' stroke-width="2.2"/>';
     s += '<rect x="' + sx + '" y="' + sy + '" width="' + sw + '" height="' + sh + '" rx="3" fill="' + (state === "working" || state === "waiting" ? C.screen : C.screenOff) + '" ' + INK + ' stroke-width="1.6"/>';
     if (state === "working") {
       s += screenLines(sx, sy, sw, sh, true) + '<rect class="cursor" x="' + (sx + 4) + '" y="' + (sy + sh - 6) + '" width="4" height="2.2" fill="' + C.phos + '"/>';
@@ -266,16 +265,16 @@
     return s;
   }
 
-  function plate(x, y, label, w) {
+  function plate(x, y, label, w, fill) {
     w = w || 28;
-    return '<rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="14" rx="1.5" fill="' + C.paper + '" ' + INK + ' stroke-width="1.6"/>' +
+    return '<rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="14" rx="1.5" fill="' + (fill || C.paper) + '" ' + INK + ' stroke-width="1.6"/>' +
       '<text x="' + x + '" y="' + (y + 11) + '" text-anchor="middle" class="plate" font-size="11" fill="' + C.ink + '">' + label + '</text>';
   }
 
   function zzz(x, y) {
     var z = function (k, d) {
-      var w = 9 * k;
-      return '<path class="z z' + d + '" d="M' + x + ',' + y + ' l' + w + ',0 l' + (-w) + ',' + w + ' l' + w + ',0" fill="none" stroke="' + C.cream + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+      var w = 14 * k;
+      return '<path class="z z' + d + '" d="M' + x + ',' + y + ' l' + w + ',0 l' + (-w) + ',' + w + ' l' + w + ',0" fill="none" stroke="' + C.cream + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
     };
     return '<g class="zs">' + z(0.8, 1) + z(1.1, 2) + z(1.4, 3) + '</g>';
   }
@@ -290,30 +289,34 @@
       '<path d="M0,146 L' + w + ',146 M0,160 L' + w + ',160" stroke="' + C.floorLine + '" stroke-width="1" opacity=".55"/>';
   }
 
-  /* ---------- A worker's bay, 150 x 170 ---------- */
+  /* ---------- A worker's bay, 150 x 170 ----------
+   * A desk whose lamp is off is drawn in darker tints, with a pool of shadow on the floor under it. */
+  var DIM = { desk: "#7f9179", deskDk: "#667761", deskTop: "#93a48d", monitor: "#a99f86", paper: "#c9bea4" };
   function workerBay(who, state) {
-    var s = "", deskY = 82, lit = state === "working" || state === "waiting";
-    if (!lit) s += '<rect class="shade" x="2" y="18" width="146" height="134" rx="14" fill="' + C.ink + '" opacity=".2"/>';
-    s += '<rect x="74" y="' + (deskY + 5) + '" width="4.5" height="' + (152 - deskY - 5) + '" fill="' + C.deskDk + '" ' + INK + ' stroke-width="1.8"/>';
-    s += '<rect x="114" y="' + (deskY + 4) + '" width="32" height="' + (152 - deskY - 4) + '" fill="' + C.desk + '" ' + INK + ' stroke-width="2"/>';
-    s += '<path d="M114,124 L146,124" ' + INK + ' stroke-width="1.6"/><rect x="126" y="134" width="8" height="2.6" rx="1.3" fill="' + C.ink + '"/>';
-    s += plate(130, deskY + 13, who);
-    s += monitor(94, deskY - 41, state === "offline" ? "off" : state);
-    if (state === "offline") s += dustSheet(94, deskY - 41);
-    else s += '<rect x="77" y="' + (deskY - 3.5) + '" width="20" height="3.5" rx="1" fill="' + C.monitor + '" ' + INK + ' stroke-width="1.5"/>';
+    var s = "", deskY = 86, lit = state === "working" || state === "waiting";
+    var D = lit ? { desk: C.desk, deskDk: C.deskDk, deskTop: C.deskTop, monitor: C.monitor, paper: C.paper } : DIM;
+    if (!lit) s += '<ellipse cx="88" cy="152" rx="76" ry="7" fill="' + C.ink + '" opacity=".28"/>';
+    s += '<rect x="74" y="' + (deskY + 5) + '" width="4.5" height="' + (152 - deskY - 5) + '" fill="' + D.deskDk + '" ' + INK + ' stroke-width="1.8"/>';
+    s += '<rect x="114" y="' + (deskY + 4) + '" width="32" height="' + (152 - deskY - 4) + '" fill="' + D.desk + '" ' + INK + ' stroke-width="2"/>';
+    s += '<path d="M114,126 L146,126" ' + INK + ' stroke-width="1.6"/><rect x="126" y="136" width="8" height="2.6" rx="1.3" fill="' + C.ink + '"/>';
+    s += plate(130, deskY + 12, who, 28, lit ? C.paper : D.paper);
+    s += monitor(96, deskY - 41, state === "offline" ? "off" : state, 1, D.monitor);
+    if (state === "offline") s += dustSheet(96, deskY - 41);
+    else s += '<rect x="74" y="' + (deskY - 3.5) + '" width="20" height="3.5" rx="1" fill="' + D.monitor + '" ' + INK + ' stroke-width="1.5"/>';
     s += lamp(141, deskY, lit);
-    var top = '<rect x="68" y="' + deskY + '" width="80" height="6" rx="1.5" fill="' + C.deskTop + '" ' + INK + ' stroke-width="2"/>';
-    if (state === "working") s += top + stool(who, 40) + '<g transform="translate(42,112)">' + creature(who, "type") + '</g>';
-    else if (state === "asleep") s += top + stool(who, 38) + '<g transform="translate(37,112)">' + creature(who, "sleep") + '</g>' + zzz(84, 34);
+    var top = '<rect x="68" y="' + deskY + '" width="80" height="6" rx="1.5" fill="' + D.deskTop + '" ' + INK + ' stroke-width="2"/>';
+    if (state === "working") s += top + stool(who, 42) + '<g transform="translate(44,112)">' + creature(who, "type") + '</g>';
+    else if (state === "asleep") s += stool(who, 42) + '<g transform="translate(44,112)">' + creature(who, "sleep") + '</g>' + top +
+      '<ellipse cx="80" cy="' + (deskY - 1) + '" rx="8" ry="4" fill="' + C.body + '" ' + INK + ' stroke-width="2"/>' + zzz(84, 30);
     else if (state === "waiting") s += top + stool(who, 34, false) + '<g transform="translate(34,103)">' + creature(who, "call") + '</g>';
-    else s += top + stool(who, 40);
+    else s += top + stool(who, 42);
     return s;
   }
 
   /* ---------- Vesper's bay, 200 x 170: a wooden desk and a leather chair ---------- */
   function vesperBay(state) {
     var s = "", deskY = 77, lit = state !== "asleep", k = 1.15;
-    if (!lit) s += '<rect class="shade" x="2" y="18" width="196" height="134" rx="14" fill="' + C.ink + '" opacity=".2"/>';
+    if (!lit) s += '<ellipse cx="110" cy="152" rx="96" ry="7" fill="' + C.ink + '" opacity=".28"/>';
     s += '<rect x="104" y="' + (deskY + 5) + '" width="26" height="' + (152 - deskY - 5) + '" fill="' + C.wood + '" ' + INK + ' stroke-width="2"/>';
     s += '<rect x="162" y="' + (deskY + 5) + '" width="30" height="' + (152 - deskY - 5) + '" fill="' + C.wood + '" ' + INK + ' stroke-width="2"/>';
     s += '<path d="M104,118 L130,118 M162,118 L192,118" ' + INK + ' stroke-width="1.6"/>';
@@ -333,7 +336,7 @@
     var seat = '<rect x="' + (cx - 40) + '" y="110" width="70" height="10" rx="5" fill="' + C.leather + '" ' + INK + ' stroke-width="2.2"/>';
     var g = function (pose, tx, ty) { return '<g transform="translate(' + tx + ',' + ty + ') scale(' + k + ')">' + creature("vesper", pose) + '</g>'; };
     if (state === "working") s += top + chair + back + seat + g("type", cx + 10, 111);
-    else if (state === "asleep") s += top + chair + back + seat + g("sleep", cx + 14, 111) + zzz(116, 26);
+    else if (state === "asleep") s += chair + back + seat + g("sleep", cx + 10, 111) + top + zzz(112, 24);
     else s += top + chair + seat + g("call", cx, 101);
     return s;
   }

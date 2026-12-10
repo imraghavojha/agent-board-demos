@@ -31,13 +31,20 @@
 
   /* ---------- Wall instruments ---------- */
   /* One watch: a signal box (90 x 150) with a bell on top, a lamp and a small dial. */
+  var PICTO = {
+    "W-01": '<rect x="34" y="117" width="18" height="12" rx="1" fill="#fff" stroke="#1a1c1b" stroke-width="1.4"/><rect x="38" y="113" width="18" height="12" rx="1" fill="#fff" stroke="#1a1c1b" stroke-width="1.4"/><rect x="42" y="109" width="18" height="12" rx="1" fill="#fff" stroke="#1a1c1b" stroke-width="1.4"/><path d="M45,114 l12,0 M45,117 l8,0" stroke="#1a1c1b" stroke-width="1.2"/>',
+    "W-02": '<path d="M33,119 L43,109 L58,109 L58,129 L43,129Z" fill="#f4c542" stroke="#1a1c1b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="41" cy="119" r="2.4" fill="#fff" stroke="#1a1c1b" stroke-width="1.2"/><path d="M47,115 l7,0 M47,119 l7,0 M47,123 l5,0" stroke="#1a1c1b" stroke-width="1.4"/>',
+    "W-03": '<path d="M37,108 L51,108 L57,114 L57,131 L37,131Z" fill="#fff" stroke="#1a1c1b" stroke-width="1.6" stroke-linejoin="round"/><path d="M51,108 L51,114 L57,114" fill="#d9cfb8" stroke="#1a1c1b" stroke-width="1.4"/><path d="M41,118 l12,0 M41,122 l12,0 M41,126 l8,0" stroke="#1a1c1b" stroke-width="1.3"/>',
+    "W-04": '<path d="M34,124 L45,113 L56,124 M37,121 L37,133 L53,133 L53,121" fill="#f6eedb" stroke="#1a1c1b" stroke-width="2" stroke-linejoin="round"/><rect x="42.5" y="125" width="5" height="8" fill="#1a1c1b"/>'
+  };
   function signalBox(w) {
     var h = w.health, s = "";
+    if (h === "gone") return rect(36, 0, 18, 10, C.brassDk, INK + ' stroke-width="1.6"') + '<circle cx="45" cy="16" r="3" fill="' + C.ink + '"/>';
     s += rect(40, 0, 10, 16, C.brassDk, INK + ' stroke-width="1.6"');
     var bell = '<path d="M30,34 Q30,14 45,14 Q60,14 60,34 L63,38 L27,38Z" fill="' + C.brass + '" ' + INK + ' stroke-width="2"/>' +
       '<circle cx="45" cy="41" r="3.5" fill="' + C.brassDk + '" ' + INK + ' stroke-width="1.5"/>' +
       '<path d="M37,20 Q40,17 44,17" stroke="#fff3c4" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>';
-    s += h === "late" ? '<g class="ring">' + bell + '</g>' : bell;
+    s += h === "late" ? '<g class="ring"><g transform="rotate(-12 45 16)">' + bell + '</g></g>' : bell;
     if (h === "late") s += '<path class="alarm" d="M20,18 l-9,-6 M18,32 l-11,0 M70,18 l9,-6 M72,32 l11,0 M45,4 l0,-2" stroke="' + C.red + '" stroke-width="3.4" stroke-linecap="round"/>';
     s += '<rect x="10" y="44" width="70" height="100" rx="6" fill="' + C.wood + '" ' + INK + ' stroke-width="2.4"/>';
     s += '<rect x="16" y="50" width="58" height="88" rx="3" fill="' + C.woodDk + '" opacity=".5"/>';
@@ -47,13 +54,12 @@
     s += '<circle cx="45" cy="80" r="19" fill="' + C.brass + '" ' + INK + ' stroke-width="2.2"/>';
     s += '<circle cx="45" cy="80" r="14" fill="' + lampFill + '" ' + INK + ' stroke-width="1.8"/>';
     if (h !== "paused") s += '<circle cx="40" cy="75" r="4" fill="#fff" opacity=".7"/>';
-    s += '<circle cx="45" cy="120" r="11" fill="' + C.cream + '" ' + INK + ' stroke-width="1.8"/>';
-    for (var i = 0; i < 5; i++) { var a = (-150 + i * 30) * Math.PI / 180; s += '<path d="M' + (45 + Math.cos(a) * 8) + ',' + (120 + Math.sin(a) * 8) + ' L' + (45 + Math.cos(a) * 10) + ',' + (120 + Math.sin(a) * 10) + '" ' + INK + ' stroke-width="1"/>'; }
-    var na = h === "ok" ? -40 : h === "late" ? -160 : -90;
-    s += '<path d="M45,120 L' + (45 + Math.cos(na * Math.PI / 180) * 8) + ',' + (120 + Math.sin(na * Math.PI / 180) * 8) + '" stroke="' + (h === "late" ? C.red : C.ink) + '" stroke-width="2" stroke-linecap="round"/>';
+    s += '<rect x="28" y="104" width="34" height="31" rx="3" fill="' + C.cream + '" ' + INK + ' stroke-width="1.8"/>';
+    s += PICTO[w.id] && h !== "paused" ? PICTO[w.id] : "";
     if (h === "paused") {
       s += '<path d="M24,40 C22,10 68,10 66,40 C78,60 82,110 84,150 L74,146 L66,152 L56,146 L46,152 L36,146 L26,152 L16,146 L6,150 C8,110 12,60 24,40Z" fill="' + C.paper + '" ' + INK + ' stroke-width="2.2" stroke-linejoin="round"/>';
-      s += '<path d="M30,40 C26,80 24,110 22,146 M46,28 C46,70 48,110 46,148 M62,42 C66,80 68,110 70,146" fill="none" ' + INK + ' stroke-width="1.2" opacity=".35"/>';
+      s += '<path d="M30,40 C26,80 24,110 22,146 M62,42 C66,80 68,110 70,146" fill="none" ' + INK + ' stroke-width="1.2" opacity=".35"/>';
+      s += '<g transform="translate(-1,-26) scale(1.05)">' + PICTO["W-04"] + '</g>';
     }
     return s;
   }
@@ -114,9 +120,9 @@
     s += '<rect x="-12" y="152" width="224" height="16" rx="3" fill="' + C.woodTop + '" ' + INK + ' stroke-width="2.4"/>';
     s += '<path d="M10,168 L30,196 M190,168 L170,196" ' + INK + ' stroke-width="4" stroke-linecap="round"/>';
     s += '<ellipse cx="158" cy="150" rx="22" ry="5" fill="' + C.woodDk + '" ' + INK + ' stroke-width="2"/>';
-    s += '<path d="M140,148 Q140,124 158,124 Q176,124 176,148Z" fill="' + C.brass + '" ' + INK + ' stroke-width="2.2"/>';
+    s += '<g class="wobble"><path d="M140,148 Q140,124 158,124 Q176,124 176,148Z" fill="' + C.brass + '" ' + INK + ' stroke-width="2.2"/>';
     s += '<path d="M158,124 L158,117" ' + INK + ' stroke-width="3" stroke-linecap="round"/><circle cx="158" cy="115" r="3.6" fill="' + C.brass + '" ' + INK + ' stroke-width="1.8"/>';
-    s += '<path class="shine" d="M147,140 Q148,131 155,129" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    s += '<path d="M147,140 Q148,131 155,129" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>';
     s += '<path class="shine" d="M182,112 l7,-5 M186,126 l9,0 M134,112 l-7,-5" stroke="' + C.lamp + '" stroke-width="3" stroke-linecap="round"/>';
     return s;
   }
@@ -134,7 +140,8 @@
     parcels.forEach(function (p, i) {
       var c = i % cols, r = Math.floor(i / cols), x = 6 + c * cw + 8, y = 6 + r * ch + ch * 0.32, pw = cw - 16, ph = ch * 0.62;
       s += '<rect x="' + x + '" y="' + y + '" width="' + pw + '" height="' + ph + '" rx="2" fill="' + C.parcel + '" ' + INK + ' stroke-width="2"/>';
-      s += '<path d="M' + (x + pw * 0.38) + ',' + y + ' L' + (x + pw * 0.38) + ',' + (y + ph) + ' M' + x + ',' + (y + ph * 0.5) + ' L' + (x + pw) + ',' + (y + ph * 0.5) + '" stroke="' + C.cream + '" stroke-width="2.4"/>';
+      var rib = p["for"] === "vesper" ? C.suit : p["for"] && p["for"] !== "workers" ? (A.WORKERS[p["for"]] || {}).col || C.cream : C.cream;
+      s += '<path d="M' + (x + pw * 0.38) + ',' + y + ' L' + (x + pw * 0.38) + ',' + (y + ph) + ' M' + x + ',' + (y + ph * 0.5) + ' L' + (x + pw) + ',' + (y + ph * 0.5) + '" stroke="' + rib + '" stroke-width="' + (rib === C.cream ? 2.4 : 3.6) + '"/>';
       s += '<path d="M' + (x + pw * 0.38) + ',' + (y + ph * 0.5) + ' l-7,-7 m7,7 l7,-7" stroke="' + C.cream + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
       s += rect(x + pw * 0.62, y + ph * 0.66, pw * 0.28, ph * 0.22, C.paper, INK + ' stroke-width="1.2"');
       cells.push({ x: 6 + c * cw, y: 6 + r * ch, w: cw, h: ch });
@@ -191,6 +198,7 @@
     s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="' + C.wood + '" stroke-width="9"/>';
     s += '<rect x="' + (x - 4.5) + '" y="' + (y - 4.5) + '" width="' + (w + 9) + '" height="' + (h + 9) + '" fill="none" ' + INK + ' stroke-width="2"/>';
     s += '<path d="M' + (x - 4.5) + ',' + (y + 22) + ' L' + (x + w + 4.5) + ',' + (y + 22) + '" stroke="' + C.wood + '" stroke-width="6"/>';
+    if (doorSide === "none") return s + rect(x + w - 2, y + 26, 4, h - 26, C.glass, 'opacity=".5"');
     // the door, swung open toward us
     var dx = doorSide === "left" ? x : x + w, dir = doorSide === "left" ? -1 : 1, dy = y + 26, dh = h - 26;
     s += '<path d="M' + dx + ',' + dy + ' L' + (dx + dir * 30) + ',' + (dy + 10) + ' L' + (dx + dir * 30) + ',' + (dy + dh + 6) + ' L' + dx + ',' + (dy + dh) + 'Z" fill="' + C.woodTop + '" ' + INK + ' stroke-width="2.2" stroke-linejoin="round"/>';
@@ -259,47 +267,46 @@
     return { w: W, h: H, svg: s, spots: spots };
   }
 
-  /* ---------- Phone: a tall section through the floors ---------- */
+  /* ---------- Phone: a tall section through the floors; all eight agents sit above the bottom strip ---------- */
   function tall(S) {
-    var W = 390, K = 1.3, BW = 150 * K, TH = 262, top = 176, s = "", spots = [];
-    var H = top + 5 * TH + 24;
-    s += rect(0, 0, W, H, C.wall) + rect(0, 0, W, 10, C.skirting);
-    // the wall at the top: the clock and the four watches
-    s += g(58, 88, 1, clock(42));
+    var W = 390, K = 0.78, KV = 0.74, BW = 150 * K, FH = 160, top = 84, s = "", spots = [];
+    var H = top + 4 * FH + 10;
+    s += rect(0, 0, W, H, C.wall) + rect(0, 0, W, 8, C.skirting);
+    // the wall strip: the clock and the four watches
+    s += g(44, 46, 1, clock(30));
     S.watches.forEach(function (w, i) {
-      var x = 122 + i * 66, y = 18;
-      s += g(x, y, 0.66, signalBox(w));
-      spots.push({ id: w.id, kind: "watch", x: x, y: y, w: 60, h: 104 });
+      var x = 92 + i * 54, y = 6;
+      s += g(x, y, 0.52, signalBox(w));
+      spots.push({ id: w.id, kind: "watch", x: x, y: y, w: 47, h: 76 });
     });
-    function tier(t) { return top + t * TH; }
-    for (var t = 0; t < 5; t++) {
-      var oy = tier(t) + 44, fl = oy + 170 * K;
-      s += level(0, W, oy, K, fl) + platform(0, W, fl, 12);
-    }
-    // floor 0: the door out and Vesper's office
-    var oy0 = tier(0) + 44, fl0 = oy0 + 170 * K;
-    s += office(108, tier(0) + 4, 278, fl0 - tier(0) - 4, "left");
-    s += g(126, oy0, K, A.bay("vesper", agentState(S, "vesper"), false));
-    spots.push({ id: "vesper", kind: "agent", x: 140, y: oy0 - 20, w: 246, h: 220 });
-    s += g(10, oy0 + 178 - 150, 0.5, door());
-    spots.push({ id: "door", kind: "door", x: 4, y: oy0 + 22, w: 96, h: 160 });
-    // floors 1 to 3: two desks each; floor 4: 007, the pigeonholes and the cabinet
-    [["001", "002"], ["003", "004"], ["005", "006"], ["007"]].forEach(function (row, r) {
-      var oy = tier(r + 1) + 44;
-      row.forEach(function (id, i) {
-        var x = i * BW;
-        s += g(x, oy, K, A.bay(id, agentState(S, id), false));
-        spots.push({ id: id, kind: "agent", x: x + 4, y: oy - 34, w: BW - 8, h: 230 });
+    function oyOf(f) { return top + f * FH + 22; }
+    for (var f = 0; f < 4; f++) { var oy = oyOf(f); s += level(0, W, oy, K, oy + 170 * K) + platform(0, W, oy + 170 * K, 6); }
+    // floor 0: Vesper's compact office, 001, 002
+    var oy0 = oyOf(0), yF0 = oy0 + 152 * K, oyV = yF0 - 152 * KV;
+    s += office(3, top + 4, 148, oy0 + 170 * K - top - 4, "none");
+    s += g(2, oyV, KV, A.bay("vesper", agentState(S, "vesper"), false));
+    spots.push({ id: "vesper", kind: "agent", x: 4, y: oyV - 14, w: 146, h: 140 });
+    var rows = [[["001", 155], ["002", 272]], [["003", 0], ["004", BW], ["005", 2 * BW]], [["006", 0], ["007", BW]]];
+    rows.forEach(function (row, r) {
+      var oy = oyOf(r);
+      row.forEach(function (it) {
+        s += g(it[1], oy, K, A.bay(it[0], agentState(S, it[0]), false));
+        spots.push({ id: it[0], kind: "agent", x: it[1] + 3, y: oy - 16, w: BW - 6, h: 148 });
       });
     });
-    var oy4 = tier(4) + 44, fl4 = oy4 + 170 * K;
+    // floor 2, right: pigeonholes and the cabinet
+    var oy2 = oyOf(2), yF2 = oy2 + 152 * K;
     var queued = S.tasks.filter(function (t) { return t.state === "queued"; });
-    var ph = pigeonholes(1, 2, 66, 56, 44, queued);
-    var px = 204, py = fl4 - 32 - ph.h;
+    var ph = pigeonholes(2, 2, 46, 40, 14, queued);
+    var px = 240, py = yF2 - ph.h;
     s += g(px, py, 1, ph.svg);
     queued.forEach(function (t, i) { var c = ph.cells[i]; spots.push({ id: t.id, kind: "task", x: px + c.x, y: py + c.y, w: c.w, h: c.h }); });
-    s += g(290, fl4 - 32 - 162, 0.9, cabinet());
-    spots.push({ id: "cabinet", kind: "cabinet", x: 286, y: fl4 - 200, w: 104, h: 172 });
+    s += g(342, yF2 - 180 * 0.44, 0.44, cabinet());
+    spots.push({ id: "cabinet", kind: "cabinet", x: 340, y: yF2 - 84, w: 50, h: 84 });
+    // floor 3, below the fold: the door out
+    var oy3 = oyOf(3), yF3 = oy3 + 152 * K;
+    s += g(20, yF3 - 300 * 0.42, 0.42, door()) + g(110, yF3 - 80, 0.8, plant());
+    spots.push({ id: "door", kind: "door", x: 14, y: yF3 - 130, w: 84, h: 130 });
     return { w: W, h: H, svg: s, spots: spots };
   }
 

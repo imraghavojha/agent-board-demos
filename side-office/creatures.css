@@ -19,6 +19,7 @@ svg .ring { transform-box: fill-box; transform-origin: 50% 0%; animation: ring .
 svg .alarm { animation: cur .6s steps(2) infinite; }
 svg .flag { transform-box: fill-box; transform-origin: 0% 50%; animation: flag 1.6s ease-in-out infinite alternate; }
 svg .shine { animation: shine 3.5s ease-in-out infinite; }
+svg .wobble { transform-box: fill-box; transform-origin: 50% 100%; animation: wobble 6s ease-in-out infinite; }
 
 @keyframes breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
 @keyframes sleepy { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .96); } }
@@ -34,6 +35,7 @@ svg .shine { animation: shine 3.5s ease-in-out infinite; }
 @keyframes zz { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 75% { opacity: .9; } 100% { opacity: 0; transform: translate(16px, -30px) scale(1); } }
 @keyframes ring { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
 @keyframes flag { from { transform: skewY(-3deg); } to { transform: skewY(3deg); } }
+@keyframes wobble { 0%,10%,100% { transform: rotate(0); } 2% { transform: rotate(-12deg); } 4% { transform: rotate(10deg); } 6% { transform: rotate(-7deg); } 8% { transform: rotate(4deg); } }
 @keyframes shine { 0%,100% { opacity: 0; } 50% { opacity: .9; } }
 
 @media (prefers-reduced-motion: reduce) {
